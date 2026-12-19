@@ -461,20 +461,34 @@ h1 {
     margin-bottom: 20px;
 }
 
-/* === NIEBLA ROJA ANIMADA + VIÑETA === */
+/* === NIEBLA ROJA ARRASTRÁNDOSE + VIÑETA === */
+html::before,
 body::before {
     content: "";
     position: fixed;
-    inset: -20%;
+    inset: -30%;
     z-index: -1;
     pointer-events: none;
-    background:
-        radial-gradient(ellipse 40% 30% at 20% 70%, rgba(255, 40, 40, 0.18), transparent 70%),
-        radial-gradient(ellipse 35% 25% at 75% 30%, rgba(255, 60, 60, 0.15), transparent 70%),
-        radial-gradient(ellipse 50% 35% at 50% 90%, rgba(180, 0, 0, 0.2), transparent 70%);
-    filter: blur(40px);
-    animation: nieblaMover 30s ease-in-out infinite alternate;
+    filter: blur(50px);
     will-change: transform;
+}
+
+/* Capa 1: va hacia la derecha */
+html::before {
+    background:
+        radial-gradient(ellipse 30% 22% at 15% 65%, rgba(255, 40, 40, 0.28), transparent 70%),
+        radial-gradient(ellipse 35% 25% at 55% 80%, rgba(200, 0, 0, 0.3), transparent 70%),
+        radial-gradient(ellipse 28% 20% at 85% 55%, rgba(255, 60, 60, 0.22), transparent 70%);
+    animation: nieblaDerecha 28s ease-in-out infinite alternate;
+}
+
+/* Capa 2: va hacia la izquierda, más lenta */
+body::before {
+    background:
+        radial-gradient(ellipse 32% 24% at 25% 25%, rgba(255, 50, 50, 0.22), transparent 70%),
+        radial-gradient(ellipse 38% 26% at 70% 40%, rgba(180, 0, 0, 0.26), transparent 70%),
+        radial-gradient(ellipse 26% 18% at 45% 95%, rgba(255, 70, 70, 0.2), transparent 70%);
+    animation: nieblaIzquierda 40s ease-in-out infinite alternate;
 }
 
 body::after {
@@ -486,7 +500,12 @@ body::after {
     background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.75) 100%);
 }
 
-@keyframes nieblaMover {
-    from { transform: translate3d(-4%, 0, 0) scale(1); }
-    to   { transform: translate3d(4%, -3%, 0) scale(1.1); }
+@keyframes nieblaDerecha {
+    from { transform: translate3d(-18%, 4%, 0) scale(1); }
+    to   { transform: translate3d(18%, -4%, 0) scale(1.15); }
+}
+
+@keyframes nieblaIzquierda {
+    from { transform: translate3d(16%, -3%, 0) scale(1.1); }
+    to   { transform: translate3d(-16%, 5%, 0) scale(1); }
 }
