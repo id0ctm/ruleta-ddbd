@@ -824,3 +824,55 @@ body:has(#resultado.resultado-visible) .controles {
     0%   { transform: scale(1.5); }
     100% { transform: scale(1); }
 }
+
+/* === NUEVA TIPOGRAFÍA: CINZEL (TÍTULO) + BARLOW CONDENSED (TEXTOS) === */
+body {
+    font-family: 'Barlow Condensed', 'Roboto', sans-serif !important;
+    font-size: 17px;
+}
+
+h1 {
+    font-family: 'Cinzel', 'Times New Roman', serif !important;
+    font-weight: 700 !important;
+    font-size: 42px !important;
+    letter-spacing: 5px !important;
+}
+
+button,
+input {
+    font-family: 'Barlow Condensed', 'Roboto', sans-serif !important;
+}
+
+button {
+    font-weight: 600 !important;
+    font-size: 17px;
+    letter-spacing: 2px;
+}
+
+#btnGirar {
+    font-size: 20px;
+    font-weight: 700 !important;
+}
+
+.input-group label {
+    font-size: 16px;
+    letter-spacing: 1.5px;
+}
+
+#nombreGanador {
+    font-family: 'Barlow Condensed', 'Roboto', sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 42px !important;
+    letter-spacing: 3px;
+}
+
+.cantidad-perks {
+    font-family: 'Barlow Condensed', 'Roboto', sans-serif;
+    font-weight: 700;
+    font-size: 34px;
+}
+
+.perk-card::after {
+    font-size: 14px;
+    letter-spacing: 1px;
+}
