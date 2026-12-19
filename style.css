@@ -708,3 +708,30 @@ body:has(#resultado.resultado-visible) .controles {
     cursor: not-allowed;
     filter: grayscale(0.4);
 }
+
+/* === CARTAS: BRILLO QUE SIGUE LA FORMA + PULSO DEL GANADOR === */
+
+/* El brillo al pasar el mouse sigue el contorno del rombo, no un cuadrado */
+.perk-card:hover {
+    filter: brightness(1.05) drop-shadow(0 0 10px rgba(255, 51, 51, 0.85));
+    box-shadow: none;
+}
+
+/* Las cartas aparecen suavemente al cargar o mezclar */
+.perk-card {
+    animation: aparecerCarta 0.5s ease-out backwards;
+}
+
+@keyframes aparecerCarta {
+    from { opacity: 0; transform: translateY(12px) scale(0.9); }
+}
+
+/* La carta ganadora queda latiendo una vez que termina el sorteo */
+#mosaico:not(.ruleta-activa) .perk-card.activa {
+    animation: pulsoGanador 1.8s ease-in-out infinite;
+}
+
+@keyframes pulsoGanador {
+    0%, 100% { transform: scale(1.1); }
+    50%      { transform: scale(1.18); }
+}
