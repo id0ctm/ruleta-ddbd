@@ -116,15 +116,18 @@ const MIS_PERKS = [
     "estadodeflujo", "ultimoenfrentamiento"
 ];
 
-let listaMezclada = [];
-let seleccionadas = new Set(); 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+// 🔹 ESTADO DE CADA PESTAÑA (se conserva al cambiar de modo)
+// Cada pestaña guarda su lista mezclada, sus cartas ya dibujadas y cuáles están iluminadas.
+const pestanas = {
+    survivor: { lista: [], seleccionadas: new Set(), cartas: [] },
+    killer:   { lista: [], seleccionadas: new Set(), cartas: [] }
+};
+let ruletaEnCurso = false; // true mientras una ruleta gira, en cualquier pestaña
 
 // 🔹 CAMBIAR MODO
 function cambiarModo(modo) {
-    // Guardar cómo estaba la pestaña que se deja
-    guardarEstadoModo(modoActual);
-
     modoActual = modo;
     document.getElementById('resultado').className = 'resultado-oculto';
 
@@ -141,19 +144,50 @@ function cambiarModo(modo) {
     document.getElementById('btnReiniciar').style.display = esBuild ? 'none' : '';
     document.querySelector('button[onclick="mezclarPerks()"]').style.display = esBuild ? 'none' : '';
 
+    // GIRAR sigue apagado si hay una ruleta girando en otra pestaña
+    document.getElementById('btnGirar').disabled = ruletaEnCurso;
+
     if (esBuild) {
         document.getElementById('buildContenedor').innerHTML = '';
-    } else if (restaurarEstadoModo(modo)) {
-        dibujarMosaico();
     } else {
-        cargarPerksPredefinidas();
+        mostrarPestana(modo);
     }
 
     dibujarHistorial();
 }
 
+// Pone en pantalla las cartas de esa pestaña (las mismas de siempre, aunque sigan girando)
+function mostrarPestana(modo) {
+    const p = pestanas[modo];
+    if (p.cartas.length === 0) crearCartas(modo); // primera vez: mezcla y crea
+    document.getElementById('mosaico').replaceChildren(...p.cartas);
+}
 
-// 🔹 VOLUMEN
+// Mezcla una lista nueva y crea las cartas de esa pestaña
+function crearCartas(modo) {
+    const p = pestanas[modo];
+    const lista = modo === "survivor" ? MIS_PERKS : MIS_KILLERS;
+    const carpeta = modo === "survivor" ? "perks" : "killers";
+    const diccionario = modo === "survivor" ? TRADUCCION_PERKS : TRADUCCION_KILLERS;
+
+    p.lista = [...lista].sort(() => Math.random() - 0.5);
+    p.seleccionadas.clear();
+
+    p.cartas = p.lista.map((nombre, index) => {
+        const div = document.createElement('div');
+        div.className = 'perk-card';
+        div.id = `perk-${modo}-${index}`;
+        div.style.backgroundImage = `url('${carpeta}/${nombre}.png')`;
+        div.dataset.nombre = diccionario[nombre] || nombre;
+        return div;
+    });
+}
+
+// Mantiene el nombre original (el index.html todavía lo nombra al cargar)
+function cargarPerksPredefinidas() {
+    cambiarModo(modoActual === 'build' ? 'survivor' : modoActual);
+}
+
 // 🔹 VOLUMEN Y AUDIO
 const musicaFondo = document.getElementById('musicaFondo');
 const risaAudio = new Audio('risa.mp3');
@@ -198,7 +232,7 @@ if (volumenSlider) {
 }
 aplicarVolumen();
 
-// Silencio al salir de la pestaña o de la ventana
+// Silencio al salir de la pestaña o de la ventana del navegador
 function silenciarPestana(silenciar) {
     silenciadoPorPestana = silenciar;
     aplicarVolumen();
@@ -247,59 +281,17 @@ function playSuccessSound() {
     });
 }
 
-// 🔹 CARGAR PERKS PREDEFINIDAS
-// Mezcla una lista nueva y la dibuja, sin nada iluminado
-function cargarPerksPredefinidas() {
-    const lista = modoActual === "survivor" ? MIS_PERKS : MIS_KILLERS;
-    listaMezclada = [...lista].sort(() => Math.random() - 0.5);
-    seleccionadas.clear();
-    dibujarMosaico();
-}
-
-// Dibuja el mosaico con la lista actual y deja iluminadas las seleccionadas
-function dibujarMosaico() {
-    const contenedor = document.getElementById('mosaico');
-    if (!contenedor) return;
-
-    contenedor.innerHTML = '';
-
-    const carpeta = modoActual === "survivor" ? "perks" : "killers";
-    const diccionario = modoActual === "survivor" ? TRADUCCION_PERKS : TRADUCCION_KILLERS;
-
-    listaMezclada.forEach((nombre, index) => {
-        const div = document.createElement('div');
-        div.className = 'perk-card';
-        if (seleccionadas.has(index)) div.classList.add('activa');
-        div.id = `perk-${index}`;
-        div.style.backgroundImage = `url('${carpeta}/${nombre}.png')`;
-
-        const nombreBonito = diccionario[nombre] || nombre;
-        div.dataset.nombre = nombreBonito;
-
-        contenedor.appendChild(div);
-    });
-}
-
-// Guarda y recupera el estado de cada pestaña (orden de cartas + iluminadas)
-const estadoModos = {};
-
-function guardarEstadoModo(modo) {
-    if (modo === 'build' || listaMezclada.length === 0) return;
-    estadoModos[modo] = {
-        lista: [...listaMezclada],
-        seleccionadas: new Set(seleccionadas)
-    };
-}
-
-function restaurarEstadoModo(modo) {
-    const guardado = estadoModos[modo];
-    if (!guardado) return false;
-    listaMezclada = [...guardado.lista];
-    seleccionadas = new Set(guardado.seleccionadas);
-    return true;
-}
 // 🔹 INICIA LA RULETA
 function iniciarRuletaAleatoria() {
+    if (ruletaEnCurso) return;
+
+    // La ruleta se acuerda de en qué pestaña empezó, aunque después cambies de modo
+    const modo = modoActual;
+    const p = pestanas[modo];
+    if (!p || p.cartas.length === 0) return;
+
+    ruletaEnCurso = true;
+
     document.getElementById('mosaico').classList.add('ruleta-activa');
     reproducirMusica();
     risaAudio.currentTime = 0;
@@ -307,7 +299,7 @@ function iniciarRuletaAleatoria() {
 
     if (audioCtx.state === 'suspended') audioCtx.resume();
 
-    const cards = document.querySelectorAll('.perk-card');
+    const cards = p.cartas;
     const btn = document.getElementById('btnGirar');
     let tiempoInput = parseFloat(document.getElementById('inputTiempo').value);
     const tiempoTotal = (isNaN(tiempoInput) || tiempoInput <= 0 ? 3 : tiempoInput) * 1000;
@@ -345,7 +337,7 @@ function iniciarRuletaAleatoria() {
     }
 
     function iluminar(idx) {
-        if (ultimaCardIdx !== -1 && !seleccionadas.has(ultimaCardIdx)) {
+        if (ultimaCardIdx !== -1 && !p.seleccionadas.has(ultimaCardIdx)) {
             cards[ultimaCardIdx].classList.remove('activa');
         }
         cards[idx].classList.add('activa');
@@ -354,19 +346,20 @@ function iniciarRuletaAleatoria() {
     }
 
     function terminar(idxFinal) {
-        if (seleccionadas.has(idxFinal)) {
-            seleccionadas.delete(idxFinal);
+        if (p.seleccionadas.has(idxFinal)) {
+            p.seleccionadas.delete(idxFinal);
             cards[idxFinal].classList.remove('activa');
         } else {
-            seleccionadas.add(idxFinal);
+            p.seleccionadas.add(idxFinal);
             cards[idxFinal].classList.add('activa');
         }
 
-        finalizarRuleta(idxFinal);
+        finalizarRuleta(idxFinal, modo, p.lista);
         document.getElementById('mosaico').classList.remove('ruleta-activa');
         risaAudio.pause();
         risaAudio.currentTime = 0;
         playSuccessSound();
+        ruletaEnCurso = false;
         btn.disabled = false;
     }
 
@@ -393,15 +386,15 @@ function iniciarRuletaAleatoria() {
 
     siguientePaso();
 }
-// 🔹 FINALIZAR RULETA (Con nombres formateados)
-function finalizarRuleta(idx) {
-    const nombreOriginal = listaMezclada[idx];
-    const carpeta = modoActual === "survivor" ? "perks" : "killers";
-    const diccionario = modoActual === "survivor" ? TRADUCCION_PERKS : TRADUCCION_KILLERS;
 
-    // Buscar traducción limpia o usar la original si no existe
+// 🔹 FINALIZAR RULETA (con los datos de la pestaña donde se hizo el sorteo)
+function finalizarRuleta(idx, modo, lista) {
+    const nombreOriginal = lista[idx];
+    const carpeta = modo === "survivor" ? "perks" : "killers";
+    const diccionario = modo === "survivor" ? TRADUCCION_PERKS : TRADUCCION_KILLERS;
+
     const nombreMostrar = diccionario[nombreOriginal] || nombreOriginal;
-    agregarAlHistorial(nombreOriginal, carpeta, diccionario);
+    agregarAlHistorial(nombreOriginal, carpeta, diccionario, modo);
 
     document.getElementById('nombreGanador').innerText = nombreMostrar.toUpperCase();
     document.getElementById('contenedorImagenGanadora').style.backgroundImage =
@@ -410,7 +403,7 @@ function finalizarRuleta(idx) {
     document.getElementById('resultado').className = 'resultado-visible';
 
     limpiarCantidadPerks();
-    if (modoActual === "killer") {
+    if (modo === "killer") {
         ruletaCantidadPerksKiller();
     }
 }
@@ -419,17 +412,26 @@ function cerrarResultado() {
     document.getElementById('resultado').className = 'resultado-oculto';
 }
 
+// 🔹 REINICIAR / MEZCLAR (solo afectan a la pestaña actual y no funcionan mientras gira)
 function reiniciarBuild() {
-    document.getElementById('btnGirar').disabled = false;
+    if (ruletaEnCurso) return;
+    const p = pestanas[modoActual];
+    if (!p) return;
+
+    p.seleccionadas.clear();
+    p.cartas.forEach(c => c.classList.remove('activa'));
     risaAudio.pause();
     risaAudio.currentTime = 0;
-    seleccionadas.clear();
-    document.querySelectorAll('.perk-card').forEach(c => c.classList.remove('activa'));
+    document.getElementById('btnGirar').disabled = false;
 }
 
 function mezclarPerks() {
-    seleccionadas.clear();
-    cargarPerksPredefinidas();
+    if (ruletaEnCurso) return;
+    const p = pestanas[modoActual];
+    if (!p) return;
+
+    crearCartas(modoActual);
+    document.getElementById('mosaico').replaceChildren(...p.cartas);
 }
 
 // 🔹 CANTIDAD DE PERKS DEL KILLER (aparte del nombre)
@@ -568,5 +570,5 @@ function sacarBuildAuto() {
 
 // 🔹 EJECUCIÓN INICIAL AL CARGAR LA PÁGINA
 window.onload = function() {
-    cargarPerksPredefinidas();
+    cambiarModo('survivor');
 };
