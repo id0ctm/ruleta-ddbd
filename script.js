@@ -231,56 +231,75 @@ function iniciarRuletaAleatoria() {
     const inicio = Date.now();
     let ultimaCardIdx = -1;
 
+    // Tramo de giro normal y tramo de suspenso (último 25%)
+    const TIEMPO_GIRO = tiempoTotal * 0.75;
     const RETRASO_INICIAL = 50;
-    const RETRASO_FINAL = 800;
+    const RETRASO_FINAL = 500;
 
-    function animarConTension() {
+    let falsoFinalHecho = false;
+
+    function elegirOtra(excluir) {
+        let idx;
+        do {
+            idx = Math.floor(Math.random() * cards.length);
+        } while (idx === excluir);
+        return idx;
+    }
+
+    function iluminar(idx) {
         if (ultimaCardIdx !== -1 && !seleccionadas.has(ultimaCardIdx)) {
             cards[ultimaCardIdx].classList.remove('activa');
         }
+        cards[idx].classList.add('activa');
+        playTickSound();
+        ultimaCardIdx = idx;
+    }
 
+    function terminar(idxFinal) {
+        if (seleccionadas.has(idxFinal)) {
+            seleccionadas.delete(idxFinal);
+            cards[idxFinal].classList.remove('activa');
+        } else {
+            seleccionadas.add(idxFinal);
+            cards[idxFinal].classList.add('activa');
+        }
+
+        finalizarRuleta(idxFinal);
+        document.getElementById('mosaico').classList.remove('ruleta-activa');
+        risaAudio.pause();
+        risaAudio.currentTime = 0;
+        playSuccessSound();
+        btn.disabled = false;
+    }
+
+    function animar() {
         const transcurrido = Date.now() - inicio;
 
-        // Se cumplió el tiempo: la última carta iluminada es la ganadora
-        if (transcurrido >= tiempoTotal) {
-            const idxFinal = ultimaCardIdx !== -1
-                ? ultimaCardIdx
-                : Math.floor(Math.random() * cards.length);
-
-            if (seleccionadas.has(idxFinal)) {
-                seleccionadas.delete(idxFinal);
-                cards[idxFinal].classList.remove('activa');
-            } else {
-                seleccionadas.add(idxFinal);
-                cards[idxFinal].classList.add('activa');
-            }
-
-            finalizarRuleta(idxFinal);
-            document.getElementById('mosaico').classList.remove('ruleta-activa');
-            risaAudio.pause();
-            risaAudio.currentTime = 0;
-            playSuccessSound();
-            btn.disabled = false;
+        // Fase 1: giro con frenado progresivo
+        if (transcurrido < TIEMPO_GIRO) {
+            iluminar(elegirOtra(ultimaCardIdx));
+            const progreso = transcurrido / TIEMPO_GIRO;
+            const retraso = RETRASO_INICIAL + (RETRASO_FINAL - RETRASO_INICIAL) * progreso * progreso;
+            setTimeout(animar, retraso);
             return;
         }
 
-        let nuevoIdx;
-        do {
-            nuevoIdx = Math.floor(Math.random() * cards.length);
-        } while (nuevoIdx === ultimaCardIdx);
+        // Fase 2: falso final. Se queda en una carta como si fuera la ganadora
+        if (!falsoFinalHecho) {
+            falsoFinalHecho = true;
+            iluminar(elegirOtra(ultimaCardIdx));
+            const restante = tiempoTotal - (Date.now() - inicio);
+            setTimeout(animar, Math.max(restante, 300));
+            return;
+        }
 
-        cards[nuevoIdx].classList.add('activa');
-        playTickSound();
-        ultimaCardIdx = nuevoIdx;
-
-        // El retraso sube de forma continua durante TODO el tiempo
-        const progreso = Math.min(transcurrido / tiempoTotal, 1);
-        const retraso = RETRASO_INICIAL + (RETRASO_FINAL - RETRASO_INICIAL) * progreso * progreso * progreso;
-
-        setTimeout(animarConTension, retraso);
+        // Fase 3: salta a otra de último momento y termina
+        const idxFinal = elegirOtra(ultimaCardIdx);
+        iluminar(idxFinal);
+        setTimeout(() => terminar(idxFinal), 500);
     }
 
-    animarConTension();
+    animar();
 }
 
 // 🔹 FINALIZAR RULETA (Con nombres formateados)
