@@ -625,3 +625,86 @@ body:has(#resultado.resultado-visible) .controles {
     60% { transform: translate(5px, 4px); }
     75% { transform: translate(-3px, 2px); }
 }
+
+/* === BRASAS ROJAS SUBIENDO === */
+.brasas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Capa cercana: más grandes y rápidas */
+.brasas-1 {
+    opacity: 0.75;
+    background-image:
+        radial-gradient(circle, rgba(255, 150, 50, 1) 0 1.5px, rgba(255, 70, 20, 0.35) 2px, transparent 7px),
+        radial-gradient(circle, rgba(255, 90, 40, 1) 0 1px, rgba(255, 40, 20, 0.3) 1.5px, transparent 5px),
+        radial-gradient(circle, rgba(255, 180, 70, 1) 0 2px, rgba(255, 80, 20, 0.3) 2.5px, transparent 9px);
+    background-size: 310px 470px, 230px 380px, 410px 560px;
+    background-position: 40px 60px, 150px 200px, 260px 340px;
+    animation: subirBrasas1 24s linear infinite;
+}
+
+/* Capa lejana: más chicas y lentas */
+.brasas-2 {
+    opacity: 0.5;
+    background-image:
+        radial-gradient(circle, rgba(255, 110, 40, 1) 0 1px, rgba(255, 50, 20, 0.3) 1.5px, transparent 5px),
+        radial-gradient(circle, rgba(255, 140, 60, 1) 0 1px, rgba(255, 60, 20, 0.25) 1.5px, transparent 4px);
+    background-size: 260px 420px, 340px 520px;
+    background-position: 100px 100px, 20px 300px;
+    animation: subirBrasas2 38s linear infinite;
+}
+
+@keyframes subirBrasas1 {
+    to { background-position: 40px -410px, 150px -180px, 260px -220px; }
+}
+
+@keyframes subirBrasas2 {
+    to { background-position: 100px -320px, 20px -220px; }
+}
+
+/* === GRANO DE PELÍCULA === */
+.grano {
+    position: fixed;
+    inset: -50%;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.07;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    animation: granoMover 0.8s steps(6) infinite;
+}
+
+@keyframes granoMover {
+    0%   { transform: translate(0, 0); }
+    17%  { transform: translate(-3%, 2%); }
+    34%  { transform: translate(2%, -3%); }
+    51%  { transform: translate(-2%, -2%); }
+    68%  { transform: translate(3%, 3%); }
+    85%  { transform: translate(-1%, 1%); }
+    100% { transform: translate(0, 0); }
+}
+
+/* === BOTÓN GIRAR: LATE Y SE HUNDE AL APRETAR === */
+#btnGirar:not(:disabled) {
+    animation: latidoGirar 2s ease-in-out infinite;
+}
+
+@keyframes latidoGirar {
+    0%, 100% { box-shadow: 0 0 6px rgba(255, 0, 0, 0.4); transform: scale(1); }
+    50%      { box-shadow: 0 0 24px rgba(255, 40, 40, 0.95); transform: scale(1.04); }
+}
+
+#btnGirar:active:not(:disabled) {
+    animation: none;
+    transform: scale(0.94);
+    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.7);
+}
+
+/* Mientras gira, el botón se apaga */
+#btnGirar:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    filter: grayscale(0.4);
+}
