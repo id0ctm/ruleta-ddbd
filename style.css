@@ -423,3 +423,40 @@ button:hover {
         position: static;
     }
 }
+
+/* === COMPACTAR: TODO UN POCO MÁS ARRIBA === */
+body {
+    padding-top: 10px;
+}
+
+.titulo-container {
+    gap: 15px;
+    margin-bottom: 5px;
+}
+
+.logo-titulo {
+    width: 100px;
+    height: 100px;
+}
+
+h1 {
+    margin: 0 0 10px 0;
+    font-size: 36px;
+}
+
+.selector-modo {
+    margin-bottom: 12px;
+}
+
+.controles {
+    padding: 10px 30px;
+    margin-bottom: 25px;
+}
+
+.mosaico {
+    padding: 20px;
+}
+
+.columna-ruleta .mosaico {
+    margin-bottom: 20px;
+}
