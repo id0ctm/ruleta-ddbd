@@ -376,7 +376,8 @@ function finalizarRuleta(idx) {
         `url('${carpeta}/${nombreOriginal}.png')`;
 
     document.getElementById('resultado').className = 'resultado-visible';
-    
+
+    limpiarCantidadPerks();
     if (modoActual === "killer") {
         ruletaCantidadPerksKiller();
     }
