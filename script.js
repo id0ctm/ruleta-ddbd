@@ -122,8 +122,10 @@ const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
 // 🔹 CAMBIAR MODO
 function cambiarModo(modo) {
+    // Guardar cómo estaba la pestaña que se deja
+    guardarEstadoModo(modoActual);
+
     modoActual = modo;
-    seleccionadas.clear();
     document.getElementById('resultado').className = 'resultado-oculto';
 
     // Marcar la pestaña activa
@@ -141,11 +143,15 @@ function cambiarModo(modo) {
 
     if (esBuild) {
         document.getElementById('buildContenedor').innerHTML = '';
+    } else if (restaurarEstadoModo(modo)) {
+        dibujarMosaico();
     } else {
         cargarPerksPredefinidas();
     }
+
     dibujarHistorial();
 }
+
 
 // 🔹 VOLUMEN
 // 🔹 VOLUMEN Y AUDIO
@@ -240,33 +246,58 @@ function playSuccessSound() {
         osc.stop(audioCtx.currentTime + (i * 0.1) + 0.5);
     });
 }
+
 // 🔹 CARGAR PERKS PREDEFINIDAS
+// Mezcla una lista nueva y la dibuja, sin nada iluminado
 function cargarPerksPredefinidas() {
-    const contenedor = document.getElementById('mosaico');
-    if(!contenedor) return;
-
-    contenedor.innerHTML = ''; 
-
     const lista = modoActual === "survivor" ? MIS_PERKS : MIS_KILLERS;
+    listaMezclada = [...lista].sort(() => Math.random() - 0.5);
+    seleccionadas.clear();
+    dibujarMosaico();
+}
+
+// Dibuja el mosaico con la lista actual y deja iluminadas las seleccionadas
+function dibujarMosaico() {
+    const contenedor = document.getElementById('mosaico');
+    if (!contenedor) return;
+
+    contenedor.innerHTML = '';
+
     const carpeta = modoActual === "survivor" ? "perks" : "killers";
     const diccionario = modoActual === "survivor" ? TRADUCCION_PERKS : TRADUCCION_KILLERS;
-
-    listaMezclada = [...lista].sort(() => Math.random() - 0.5);
 
     listaMezclada.forEach((nombre, index) => {
         const div = document.createElement('div');
         div.className = 'perk-card';
+        if (seleccionadas.has(index)) div.classList.add('activa');
         div.id = `perk-${index}`;
         div.style.backgroundImage = `url('${carpeta}/${nombre}.png')`;
-        
-        // Muestra el nombre bonito en el dataset (para tooltips si usas)
+
         const nombreBonito = diccionario[nombre] || nombre;
         div.dataset.nombre = nombreBonito;
-        
+
         contenedor.appendChild(div);
     });
 }
 
+// Guarda y recupera el estado de cada pestaña (orden de cartas + iluminadas)
+const estadoModos = {};
+
+function guardarEstadoModo(modo) {
+    if (modo === 'build' || listaMezclada.length === 0) return;
+    estadoModos[modo] = {
+        lista: [...listaMezclada],
+        seleccionadas: new Set(seleccionadas)
+    };
+}
+
+function restaurarEstadoModo(modo) {
+    const guardado = estadoModos[modo];
+    if (!guardado) return false;
+    listaMezclada = [...guardado.lista];
+    seleccionadas = new Set(guardado.seleccionadas);
+    return true;
+}
 // 🔹 INICIA LA RULETA
 function iniciarRuletaAleatoria() {
     document.getElementById('mosaico').classList.add('ruleta-activa');
