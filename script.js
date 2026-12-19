@@ -231,8 +231,8 @@ function iniciarRuletaAleatoria() {
     const inicio = Date.now();
     let ultimaCardIdx = -1;
 
-    const RETRASO_INICIAL = 60;
-    const RETRASO_FINAL = 450;
+    const RETRASO_INICIAL = 50;
+    const RETRASO_FINAL = 800;
 
     function animarConTension() {
         if (ultimaCardIdx !== -1 && !seleccionadas.has(ultimaCardIdx)) {
@@ -275,7 +275,7 @@ function iniciarRuletaAleatoria() {
 
         // El retraso sube de forma continua durante TODO el tiempo
         const progreso = Math.min(transcurrido / tiempoTotal, 1);
-        const retraso = RETRASO_INICIAL + (RETRASO_FINAL - RETRASO_INICIAL) * progreso * progreso;
+        const retraso = RETRASO_INICIAL + (RETRASO_FINAL - RETRASO_INICIAL) * progreso * progreso * progreso;
 
         setTimeout(animarConTension, retraso);
     }
