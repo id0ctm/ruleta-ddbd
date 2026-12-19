@@ -147,31 +147,69 @@ function cambiarModo(modo) {
 }
 
 // 🔹 VOLUMEN
+// 🔹 VOLUMEN Y AUDIO
+const musicaFondo = document.getElementById('musicaFondo');
+const risaAudio = new Audio('risa.mp3');
+risaAudio.loop = false;
+
 const volumenSlider = document.getElementById('volumenControl');
-if (volumenSlider) {
-    volumenSlider.addEventListener('input', (e) => {
-        const vol = e.target.value;
-        if (musicaFondo) musicaFondo.volume = vol;
-        risaAudio.volume = vol * 0.2;
-    });
+
+// Los efectos (tic y sonido de éxito) pasan por un control maestro
+const masterGain = audioCtx.createGain();
+masterGain.connect(audioCtx.destination);
+
+const FACTOR_EFECTOS = 10; // con el slider en 0.1 los efectos suenan como antes
+let silenciadoPorPestana = false;
+
+function volumenActual() {
+    return volumenSlider ? parseFloat(volumenSlider.value) : 0.1;
 }
 
-// 🔹 AUDIO ORIGINAL
-const musicaFondo = document.getElementById('musicaFondo');
+function aplicarVolumen() {
+    const vol = silenciadoPorPestana ? 0 : volumenActual();
+    if (musicaFondo) musicaFondo.volume = vol;
+    risaAudio.volume = vol * 0.2;
+    masterGain.gain.value = vol * FACTOR_EFECTOS;
+}
 
+// Relleno del slider y estado "en mínimo"
+function actualizarSlider() {
+    if (!volumenSlider) return;
+    const min = parseFloat(volumenSlider.min);
+    const max = parseFloat(volumenSlider.max);
+    const p = (parseFloat(volumenSlider.value) - min) / (max - min);
+    volumenSlider.style.setProperty('--p', p);
+    volumenSlider.classList.toggle('en-minimo', p === 0);
+}
+
+if (volumenSlider) {
+    volumenSlider.addEventListener('input', () => {
+        actualizarSlider();
+        aplicarVolumen();
+    });
+    actualizarSlider();
+}
+aplicarVolumen();
+
+// Silencio al salir de la pestaña o de la ventana
+function silenciarPestana(silenciar) {
+    silenciadoPorPestana = silenciar;
+    aplicarVolumen();
+}
+document.addEventListener('visibilitychange', () => silenciarPestana(document.hidden));
+window.addEventListener('blur', () => silenciarPestana(true));
+window.addEventListener('focus', () => silenciarPestana(document.hidden));
+
+// 🔹 MÚSICA
 function reproducirMusica() {
     if (musicaFondo && musicaFondo.paused) {
-        musicaFondo.loop = true; 
-        musicaFondo.volume = 0.02;
+        musicaFondo.loop = true;
+        aplicarVolumen();
         musicaFondo.play().catch(error => {
             console.log("Bloqueo de audio:", error);
         });
     }
 }
-
-const risaAudio = new Audio('risa.mp3');
-risaAudio.loop = false;
-risaAudio.volume = 0.02;
 
 // 🔹 SONIDOS
 function playTickSound() {
@@ -182,7 +220,7 @@ function playTickSound() {
     gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(masterGain);
     osc.start();
     osc.stop(audioCtx.currentTime + 0.1);
 }
@@ -196,12 +234,11 @@ function playSuccessSound() {
         gain.gain.setValueAtTime(0.1, audioCtx.currentTime + (i * 0.1));
         gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (i * 0.1) + 0.5);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(masterGain);
         osc.start(audioCtx.currentTime + (i * 0.1));
         osc.stop(audioCtx.currentTime + (i * 0.1) + 0.5);
     });
 }
-
 // 🔹 CARGAR PERKS PREDEFINIDAS
 function cargarPerksPredefinidas() {
     const contenedor = document.getElementById('mosaico');
