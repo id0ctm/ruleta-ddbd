@@ -460,3 +460,33 @@ h1 {
 .columna-ruleta .mosaico {
     margin-bottom: 20px;
 }
+
+/* === NIEBLA ROJA ANIMADA + VIÑETA === */
+body::before {
+    content: "";
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 40% 30% at 20% 70%, rgba(255, 40, 40, 0.18), transparent 70%),
+        radial-gradient(ellipse 35% 25% at 75% 30%, rgba(255, 60, 60, 0.15), transparent 70%),
+        radial-gradient(ellipse 50% 35% at 50% 90%, rgba(180, 0, 0, 0.2), transparent 70%);
+    filter: blur(40px);
+    animation: nieblaMover 30s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+@keyframes nieblaMover {
+    from { transform: translate3d(-4%, 0, 0) scale(1); }
+    to   { transform: translate3d(4%, -3%, 0) scale(1.1); }
+}
