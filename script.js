@@ -230,18 +230,22 @@ function iniciarRuletaAleatoria() {
 
     const inicio = Date.now();
     let ultimaCardIdx = -1;
-    let retraso = 100;
+
+    const RETRASO_INICIAL = 60;
+    const RETRASO_FINAL = 450;
 
     function animarConTension() {
         if (ultimaCardIdx !== -1 && !seleccionadas.has(ultimaCardIdx)) {
             cards[ultimaCardIdx].classList.remove('activa');
         }
 
-        let transcurrido = Date.now() - inicio;
+        const transcurrido = Date.now() - inicio;
 
-        // Cuando se cumple el tiempo, se elige el ganador y se termina
+        // Se cumplió el tiempo: la última carta iluminada es la ganadora
         if (transcurrido >= tiempoTotal) {
-            let idxFinal = ultimaCardIdx !== -1 ? ultimaCardIdx : Math.floor(Math.random() * cards.length);
+            const idxFinal = ultimaCardIdx !== -1
+                ? ultimaCardIdx
+                : Math.floor(Math.random() * cards.length);
 
             if (seleccionadas.has(idxFinal)) {
                 seleccionadas.delete(idxFinal);
@@ -269,10 +273,9 @@ function iniciarRuletaAleatoria() {
         playTickSound();
         ultimaCardIdx = nuevoIdx;
 
-        // Frena suave solo durante el último 40% del tiempo
-        if (transcurrido > tiempoTotal * 0.6) {
-            retraso = Math.min(retraso * 1.15, 400);
-        }
+        // El retraso sube de forma continua durante TODO el tiempo
+        const progreso = Math.min(transcurrido / tiempoTotal, 1);
+        const retraso = RETRASO_INICIAL + (RETRASO_FINAL - RETRASO_INICIAL) * progreso * progreso;
 
         setTimeout(animarConTension, retraso);
     }
