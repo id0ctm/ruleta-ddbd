@@ -125,7 +125,25 @@ function cambiarModo(modo) {
     modoActual = modo;
     seleccionadas.clear();
     document.getElementById('resultado').className = 'resultado-oculto';
-    cargarPerksPredefinidas();
+
+    // Marcar la pestaña activa
+    document.querySelectorAll('.selector-modo button').forEach(b => b.classList.remove('modo-activo'));
+    const ids = { survivor: 'btnModoSurvivor', killer: 'btnModoKiller', build: 'btnModoBuild' };
+    const btnActivo = document.getElementById(ids[modo]);
+    if (btnActivo) btnActivo.classList.add('modo-activo');
+
+    const esBuild = modo === 'build';
+    document.getElementById('mosaico').style.display = esBuild ? 'none' : 'flex';
+    document.getElementById('panelBuild').style.display = esBuild ? 'flex' : 'none';
+    document.getElementById('btnGirar').style.display = esBuild ? 'none' : '';
+    document.getElementById('btnReiniciar').style.display = esBuild ? 'none' : '';
+    document.querySelector('button[onclick="mezclarPerks()"]').style.display = esBuild ? 'none' : '';
+
+    if (esBuild) {
+        document.getElementById('buildContenedor').innerHTML = '';
+    } else {
+        cargarPerksPredefinidas();
+    }
 }
 
 // 🔹 VOLUMEN
@@ -307,6 +325,7 @@ function finalizarRuleta(idx) {
 
     // Buscar traducción limpia o usar la original si no existe
     const nombreMostrar = diccionario[nombreOriginal] || nombreOriginal;
+    agregarAlHistorial(nombreOriginal, carpeta, diccionario);
 
     document.getElementById('nombreGanador').innerText = nombreMostrar.toUpperCase();
     document.getElementById('contenedorImagenGanadora').style.backgroundImage =
@@ -360,6 +379,82 @@ function ruletaCantidadPerksKiller() {
         resultadoDiv.className = 'resultado-visible';
         animar();
     }, 800);
+}
+
+// 🔹 HISTORIAL
+let historial = [];
+const MAX_HISTORIAL = 10;
+
+function agregarAlHistorial(nombreOriginal, carpeta, diccionario) {
+    historial.unshift({
+        nombre: diccionario[nombreOriginal] || nombreOriginal,
+        imagen: `${carpeta}/${nombreOriginal}.png`
+    });
+    if (historial.length > MAX_HISTORIAL) historial.pop();
+    dibujarHistorial();
+}
+
+function dibujarHistorial() {
+    const cont = document.getElementById('historial');
+    if (!cont) return;
+    cont.innerHTML = '';
+
+    if (historial.length === 0) {
+        cont.innerHTML = '<div class="historial-vacio">Aún no hay resultados</div>';
+        return;
+    }
+
+    historial.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'historial-item';
+
+        const img = document.createElement('div');
+        img.className = 'mini-imagen';
+        img.style.backgroundImage = `url('${item.imagen}')`;
+
+        const nombre = document.createElement('div');
+        nombre.className = 'mini-nombre';
+        nombre.textContent = item.nombre;
+
+        div.appendChild(img);
+        div.appendChild(nombre);
+        cont.appendChild(div);
+    });
+}
+
+function limpiarHistorial() {
+    historial = [];
+    dibujarHistorial();
+}
+
+// 🔹 BUILD AUTOMÁTICO (4 perks al azar)
+function sacarBuildAuto() {
+    const cont = document.getElementById('buildContenedor');
+    cont.innerHTML = '';
+
+    const elegidas = [...MIS_PERKS].sort(() => Math.random() - 0.5).slice(0, 4);
+
+    elegidas.forEach((nombre, i) => {
+        const div = document.createElement('div');
+        div.className = 'build-perk';
+        div.style.animationDelay = `${i * 0.15}s`;
+
+        const img = document.createElement('div');
+        img.className = 'build-imagen';
+        img.style.backgroundImage = `url('perks/${nombre}.png')`;
+
+        const label = document.createElement('div');
+        label.className = 'build-nombre';
+        label.textContent = TRADUCCION_PERKS[nombre] || nombre;
+
+        div.appendChild(img);
+        div.appendChild(label);
+        cont.appendChild(div);
+
+        agregarAlHistorial(nombre, 'perks', TRADUCCION_PERKS);
+    });
+
+    playSuccessSound();
 }
 
 // 🔹 EJECUCIÓN INICIAL AL CARGAR LA PÁGINA
