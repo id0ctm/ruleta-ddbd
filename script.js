@@ -144,6 +144,7 @@ function cambiarModo(modo) {
     } else {
         cargarPerksPredefinidas();
     }
+    dibujarHistorial();
 }
 
 // 🔹 VOLUMEN
@@ -448,30 +449,40 @@ function ruletaCantidadPerksKiller() {
         animar();
     }, 800);
 }
-// 🔹 HISTORIAL
-let historial = [];
-const MAX_HISTORIAL = 10;
 
-function agregarAlHistorial(nombreOriginal, carpeta, diccionario) {
-    historial.unshift({
+// 🔹 HISTORIAL (uno por pestaña)
+const historiales = { survivor: [], killer: [], build: [] };
+const MAX_HISTORIAL = { survivor: 10, killer: 10, build: 12 };
+const SUBTITULOS_HISTORIAL = { survivor: 'Survivors', killer: 'Killers', build: 'Builds' };
+
+function agregarAlHistorial(nombreOriginal, carpeta, diccionario, modo = modoActual) {
+    const lista = historiales[modo];
+    lista.unshift({
         nombre: diccionario[nombreOriginal] || nombreOriginal,
         imagen: `${carpeta}/${nombreOriginal}.png`
     });
-    if (historial.length > MAX_HISTORIAL) historial.pop();
-    dibujarHistorial();
+    if (lista.length > MAX_HISTORIAL[modo]) lista.pop();
+    if (modo === modoActual) dibujarHistorial();
 }
 
 function dibujarHistorial() {
     const cont = document.getElementById('historial');
     if (!cont) return;
-    cont.innerHTML = '';
 
-    if (historial.length === 0) {
+    const titulo = document.querySelector('.columna-historial h3');
+    if (titulo) {
+        titulo.innerHTML = `Historial<br><small style="font-size:12px;color:#aaa;letter-spacing:3px;">${SUBTITULOS_HISTORIAL[modoActual]}</small>`;
+    }
+
+    cont.innerHTML = '';
+    const lista = historiales[modoActual];
+
+    if (lista.length === 0) {
         cont.innerHTML = '<div class="historial-vacio">Aún no hay resultados</div>';
         return;
     }
 
-    historial.forEach(item => {
+    lista.forEach(item => {
         const div = document.createElement('div');
         div.className = 'historial-item';
 
@@ -490,7 +501,7 @@ function dibujarHistorial() {
 }
 
 function limpiarHistorial() {
-    historial = [];
+    historiales[modoActual] = [];
     dibujarHistorial();
 }
 
