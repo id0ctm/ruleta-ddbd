@@ -228,15 +228,23 @@ function iniciarRuletaAleatoria() {
     document.getElementById('resultado').className = 'resultado-oculto';
     btn.disabled = true;
 
-    const inicio = Date.now();
+    // 1) Precalcular en qué momento ocurre cada salto
+    const RETRASO_INICIAL = 60;   // ms entre cartas al principio
+    const RETRASO_FINAL = 900;    // ms entre las últimas cartas
+    const tiempos = [];
+    let t = 0;
+    while (t < tiempoTotal) {
+        tiempos.push(t);
+        const progreso = Math.min(t / tiempoTotal, 1);
+        const retraso = RETRASO_INICIAL + (RETRASO_FINAL - RETRASO_INICIAL) * Math.pow(progreso, 3);
+        t += retraso;
+    }
+    // El último salto cae justo al terminar el tiempo
+    tiempos.push(tiempoTotal);
+
     let ultimaCardIdx = -1;
-
-    // Tramo de giro normal y tramo de suspenso (último 25%)
-    const TIEMPO_GIRO = tiempoTotal * 0.75;
-    const RETRASO_INICIAL = 50;
-    const RETRASO_FINAL = 500;
-
-    let falsoFinalHecho = false;
+    let paso = 0;
+    const inicio = Date.now();
 
     function elegirOtra(excluir) {
         let idx;
@@ -272,34 +280,23 @@ function iniciarRuletaAleatoria() {
         btn.disabled = false;
     }
 
-    function animar() {
-        const transcurrido = Date.now() - inicio;
+    // 2) Ejecutar los saltos según el plan, corrigiendo el desfase real
+    function siguientePaso() {
+        const idx = elegirOtra(ultimaCardIdx);
+        iluminar(idx);
 
-        // Fase 1: giro con frenado progresivo
-        if (transcurrido < TIEMPO_GIRO) {
-            iluminar(elegirOtra(ultimaCardIdx));
-            const progreso = transcurrido / TIEMPO_GIRO;
-            const retraso = RETRASO_INICIAL + (RETRASO_FINAL - RETRASO_INICIAL) * progreso * progreso;
-            setTimeout(animar, retraso);
+        if (paso >= tiempos.length - 1) {
+            // Último salto: esta es la ganadora
+            setTimeout(() => terminar(idx), 400);
             return;
         }
 
-        // Fase 2: falso final. Se queda en una carta como si fuera la ganadora
-        if (!falsoFinalHecho) {
-            falsoFinalHecho = true;
-            iluminar(elegirOtra(ultimaCardIdx));
-            const restante = tiempoTotal - (Date.now() - inicio);
-            setTimeout(animar, Math.max(restante, 300));
-            return;
-        }
-
-        // Fase 3: salta a otra de último momento y termina
-        const idxFinal = elegirOtra(ultimaCardIdx);
-        iluminar(idxFinal);
-        setTimeout(() => terminar(idxFinal), 500);
+        paso++;
+        const espera = Math.max(tiempos[paso] - (Date.now() - inicio), 0);
+        setTimeout(siguientePaso, espera);
     }
 
-    animar();
+    siguientePaso();
 }
 
 // 🔹 FINALIZAR RULETA (Con nombres formateados)
