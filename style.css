@@ -262,3 +262,164 @@ button:hover {
 #resultado * {
     pointer-events: auto; 
 }
+
+/* === LAYOUT: RULETA A LA IZQUIERDA, HISTORIAL A LA DERECHA === */
+.selector-modo {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.selector-modo button.modo-activo {
+    background: #ff0000;
+    box-shadow: 0 0 15px #ff0000;
+}
+
+.layout-principal {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 30px;
+    width: 95%;
+    max-width: 1700px;
+}
+
+.columna-ruleta {
+    flex: 1;
+    min-width: 0;
+}
+
+.columna-ruleta .mosaico {
+    width: auto;
+    margin-bottom: 30px;
+}
+
+.columna-historial {
+    width: 260px;
+    flex-shrink: 0;
+    background: rgba(15, 15, 15, 0.9);
+    border: 1px solid rgba(255, 51, 51, 0.3);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+    position: sticky;
+    top: 20px;
+}
+
+.columna-historial h3 {
+    margin: 0 0 15px 0;
+    color: #ff3333;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-align: center;
+}
+
+.historial {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.historial-vacio {
+    text-align: center;
+    color: #777;
+    font-size: 13px;
+}
+
+.historial-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 51, 51, 0.2);
+    border-radius: 10px;
+    padding: 6px;
+    animation: zoomHistorial 0.3s ease-out;
+}
+
+.historial-item .mini-imagen {
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+    background-size: cover;
+    background-position: center;
+    border-radius: 6px;
+    border: 1px solid #ff3333;
+}
+
+.historial-item .mini-nombre {
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    line-height: 1.2;
+}
+
+.btn-limpiar {
+    width: 100%;
+    margin-top: 15px;
+    background: #333;
+    border: 1px solid #555;
+    font-size: 12px;
+    padding: 8px;
+}
+
+@keyframes zoomHistorial {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* === PESTAÑA BUILD AUTO === */
+.panel-build {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 25px;
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 20px;
+    padding: 40px 30px;
+}
+
+.build-contenedor {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 25px;
+}
+
+.build-perk {
+    width: 150px;
+    text-align: center;
+    animation: zoomHistorial 0.4s ease-out;
+}
+
+.build-perk .build-imagen {
+    width: 150px;
+    height: 150px;
+    background-size: cover;
+    background-position: center;
+    border: 3px solid #ff3333;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(255, 51, 51, 0.5);
+}
+
+.build-perk .build-nombre {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #ff3333;
+    text-transform: uppercase;
+}
+
+/* En pantallas chicas el historial baja debajo de la ruleta */
+@media (max-width: 900px) {
+    .layout-principal {
+        flex-direction: column;
+        align-items: center;
+    }
+    .columna-historial {
+        width: 90%;
+        position: static;
+    }
+}
