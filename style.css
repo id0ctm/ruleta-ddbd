@@ -509,3 +509,29 @@ body::after {
     from { transform: translate3d(16%, -3%, 0) scale(1.1); }
     to   { transform: translate3d(-16%, 5%, 0) scale(1); }
 }
+
+/* === TIPOGRAFÍA ESTILO DBD === */
+h1 {
+    font-family: 'Bebas Neue', 'Oswald', sans-serif !important;
+    font-weight: 400 !important;
+    font-size: 52px !important;
+    letter-spacing: 6px !important;
+}
+
+button {
+    font-family: 'Oswald', 'Roboto', sans-serif !important;
+    color: #fff !important;
+    letter-spacing: 1.5px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+#btnGirar {
+    font-size: 16px;
+    background: #b30000;
+}
+
+/* === CURSOR NORMAL DURANTE EL SORTEO === */
+#mosaico.ruleta-activa .perk-card,
+#mosaico.ruleta-activa .perk-card:hover {
+    cursor: default !important;
+}
