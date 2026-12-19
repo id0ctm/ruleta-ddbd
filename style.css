@@ -535,3 +535,93 @@ button {
 #mosaico.ruleta-activa .perk-card:hover {
     cursor: default !important;
 }
+
+/* === CARTEL DEL GANADOR: ENTRADA DRAMÁTICA === */
+
+/* Entrada: sale chico y brillante, se pasa un poquito y se asienta */
+#resultado.resultado-visible {
+    animation:
+        revelacionGanador 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both,
+        brilloMarco 2s ease-in-out 0.7s infinite alternate;
+}
+
+@keyframes revelacionGanador {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-4deg); filter: brightness(3); }
+    60%  { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); filter: brightness(1.5); }
+    80%  { transform: translate(-50%, -50%) scale(0.97) rotate(0deg); filter: brightness(1.1); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); filter: brightness(1); }
+}
+
+/* Marco que respira con un brillo rojo */
+@keyframes brilloMarco {
+    from { box-shadow: 0 0 25px rgba(255, 51, 51, 0.35), 0 0 150px rgba(0, 0, 0, 1); }
+    to   { box-shadow: 0 0 70px rgba(255, 51, 51, 0.85), 0 0 150px rgba(0, 0, 0, 1); }
+}
+
+/* Nombre con brillo y tipografía de título */
+#nombreGanador {
+    font-family: 'Bebas Neue', 'Oswald', sans-serif !important;
+    font-size: 38px !important;
+    letter-spacing: 4px;
+    text-shadow: 0 0 14px rgba(255, 51, 51, 0.9), 0 0 30px rgba(255, 0, 0, 0.5);
+}
+
+/* Barrido de luz sobre la imagen ganadora */
+#contenedorImagenGanadora {
+    position: relative;
+    overflow: hidden;
+}
+
+#contenedorImagenGanadora::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    transform: skewX(-20deg);
+}
+
+#resultado.resultado-visible #contenedorImagenGanadora::after {
+    animation: barridoLuz 1.2s ease-out 0.5s;
+}
+
+@keyframes barridoLuz {
+    to { left: 160%; }
+}
+
+/* Destello rojo en toda la pantalla al aparecer el ganador */
+html::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(255, 40, 40, 0.55), rgba(255, 0, 0, 0.15) 60%, transparent 80%);
+}
+
+html:has(#resultado.resultado-visible)::after {
+    animation: destelloRojo 0.8s ease-out;
+}
+
+@keyframes destelloRojo {
+    0%   { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* Pequeña sacudida de la pantalla */
+body:has(#resultado.resultado-visible) .layout-principal,
+body:has(#resultado.resultado-visible) .controles {
+    animation: sacudida 0.5s ease-out;
+}
+
+@keyframes sacudida {
+    0%, 100% { transform: translate(0, 0); }
+    15% { transform: translate(-8px, 4px); }
+    30% { transform: translate(7px, -5px); }
+    45% { transform: translate(-6px, -3px); }
+    60% { transform: translate(5px, 4px); }
+    75% { transform: translate(-3px, 2px); }
+}
