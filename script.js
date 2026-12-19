@@ -246,9 +246,14 @@ function iniciarRuletaAleatoria() {
     document.getElementById('resultado').className = 'resultado-oculto';
     btn.disabled = true;
 
-    // 1) Precalcular en qué momento ocurre cada salto
-    const RETRASO_INICIAL = 60;   // ms entre cartas al principio
-    const RETRASO_FINAL = 900;    // ms entre las últimas cartas
+    // ===== AJUSTES DEL SUSPENSO =====
+    const RETRASO_INICIAL = 60;         // ms entre cartas al empezar
+    const RETRASO_FINAL = 800;          // ms entre cartas al final (más alto = frena más)
+    const PAUSA_AMAGUE = 1500;          // ms que se queda en la carta falsa
+    const PAUSA_ANTES_RESULTADO = 700;  // ms entre el salto final y el cartel
+    // =================================
+
+    // 1) Precalcular los saltos: cada vez más espaciados
     const tiempos = [];
     let t = 0;
     while (t < tiempoTotal) {
@@ -257,8 +262,6 @@ function iniciarRuletaAleatoria() {
         const retraso = RETRASO_INICIAL + (RETRASO_FINAL - RETRASO_INICIAL) * Math.pow(progreso, 3);
         t += retraso;
     }
-    // El último salto cae justo al terminar el tiempo
-    tiempos.push(tiempoTotal);
 
     let ultimaCardIdx = -1;
     let paso = 0;
@@ -298,14 +301,19 @@ function iniciarRuletaAleatoria() {
         btn.disabled = false;
     }
 
-    // 2) Ejecutar los saltos según el plan, corrigiendo el desfase real
+    // 2) Ejecutar los saltos según el plan
     function siguientePaso() {
         const idx = elegirOtra(ultimaCardIdx);
         iluminar(idx);
 
         if (paso >= tiempos.length - 1) {
-            // Último salto: esta es la ganadora
-            setTimeout(() => terminar(idx), 400);
+            // AMAGUE: se queda en esta carta como si fuera la ganadora...
+            setTimeout(() => {
+                // ...y salta a la verdadera
+                const ganador = elegirOtra(ultimaCardIdx);
+                iluminar(ganador);
+                setTimeout(() => terminar(ganador), PAUSA_ANTES_RESULTADO);
+            }, PAUSA_AMAGUE);
             return;
         }
 
@@ -316,7 +324,6 @@ function iniciarRuletaAleatoria() {
 
     siguientePaso();
 }
-
 // 🔹 FINALIZAR RULETA (Con nombres formateados)
 function finalizarRuleta(idx) {
     const nombreOriginal = listaMezclada[idx];
