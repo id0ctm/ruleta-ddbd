@@ -399,32 +399,54 @@ function mezclarPerks() {
     cargarPerksPredefinidas();
 }
 
+// 🔹 CANTIDAD DE PERKS DEL KILLER (aparte del nombre)
+let tokenCantidad = 0;
+
+function limpiarCantidadPerks() {
+    tokenCantidad++;
+    const cont = document.getElementById('cantidadPerks');
+    if (cont) {
+        cont.textContent = '';
+        cont.classList.remove('final');
+    }
+}
+
 function ruletaCantidadPerksKiller() {
     const opciones = ["0 PERKS", "1 PERK", "2 PERKS", "3 PERKS", "4 PERKS"];
-    const resultadoDiv = document.getElementById('resultado');
-    const nombre = document.getElementById('nombreGanador');
+    const cont = document.getElementById('cantidadPerks');
+    if (!cont) return;
 
-    let tiempoTotal = 2000;
-    let inicio = Date.now();
-    let idxActual = 0;
+    limpiarCantidadPerks();
+    const miToken = tokenCantidad;
+    const tiempoTotal = 2000;
+    let inicio = 0;
+    let ultimo = -1;
 
     function animar() {
-        idxActual = Math.floor(Math.random() * opciones.length);
-        nombre.innerText = opciones[idxActual];
+        if (miToken !== tokenCantidad) return;
 
-        if (Date.now() - inicio < tiempoTotal) {
-            setTimeout(animar, 80);
+        let idx;
+        do {
+            idx = Math.floor(Math.random() * opciones.length);
+        } while (idx === ultimo);
+        ultimo = idx;
+        cont.textContent = opciones[idx];
+
+        const transcurrido = Date.now() - inicio;
+        if (transcurrido < tiempoTotal) {
+            // Cada vez más lento, como la ruleta principal
+            setTimeout(animar, 70 + (transcurrido / tiempoTotal) * 200);
         } else {
-            nombre.innerText = opciones[idxActual];
+            cont.classList.add('final');
         }
     }
 
     setTimeout(() => {
-        resultadoDiv.className = 'resultado-visible';
+        if (miToken !== tokenCantidad) return;
+        inicio = Date.now();
         animar();
     }, 800);
 }
-
 // 🔹 HISTORIAL
 let historial = [];
 const MAX_HISTORIAL = 10;
