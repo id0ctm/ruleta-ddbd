@@ -219,77 +219,64 @@ function iniciarRuletaAleatoria() {
     risaAudio.play();
 
     if (audioCtx.state === 'suspended') audioCtx.resume();
-    
+
     const cards = document.querySelectorAll('.perk-card');
     const btn = document.getElementById('btnGirar');
     let tiempoInput = parseFloat(document.getElementById('inputTiempo').value);
-    const tiempoTotalMinimo = (isNaN(tiempoInput) || tiempoInput <= 0 ? 3 : tiempoInput) * 1000; 
-    
+    const tiempoTotal = (isNaN(tiempoInput) || tiempoInput <= 0 ? 3 : tiempoInput) * 1000;
+
     document.getElementById('resultado').className = 'resultado-oculto';
     btn.disabled = true;
 
     const inicio = Date.now();
     let ultimaCardIdx = -1;
-    let retraso = 100; 
+    let retraso = 100;
 
     function animarConTension() {
-        if (ultimaCardIdx !== -1) {
-            if (!seleccionadas.has(ultimaCardIdx)) {
-                cards[ultimaCardIdx].classList.remove('activa');
+        if (ultimaCardIdx !== -1 && !seleccionadas.has(ultimaCardIdx)) {
+            cards[ultimaCardIdx].classList.remove('activa');
+        }
+
+        let transcurrido = Date.now() - inicio;
+
+        // Cuando se cumple el tiempo, se elige el ganador y se termina
+        if (transcurrido >= tiempoTotal) {
+            let idxFinal = ultimaCardIdx !== -1 ? ultimaCardIdx : Math.floor(Math.random() * cards.length);
+
+            if (seleccionadas.has(idxFinal)) {
+                seleccionadas.delete(idxFinal);
+                cards[idxFinal].classList.remove('activa');
+            } else {
+                seleccionadas.add(idxFinal);
+                cards[idxFinal].classList.add('activa');
             }
+
+            finalizarRuleta(idxFinal);
+            document.getElementById('mosaico').classList.remove('ruleta-activa');
+            risaAudio.pause();
+            risaAudio.currentTime = 0;
+            playSuccessSound();
+            btn.disabled = false;
+            return;
         }
 
         let nuevoIdx;
-        do { 
-            nuevoIdx = Math.floor(Math.random() * cards.length); 
+        do {
+            nuevoIdx = Math.floor(Math.random() * cards.length);
         } while (nuevoIdx === ultimaCardIdx);
 
         cards[nuevoIdx].classList.add('activa');
         playTickSound();
         ultimaCardIdx = nuevoIdx;
 
-        let transcurrido = Date.now() - inicio;
-
-        if (transcurrido > tiempoTotalMinimo * 0.6) {
-            retraso *= 1.15; 
+        // Frena suave solo durante el último 40% del tiempo
+        if (transcurrido > tiempoTotal * 0.6) {
+            retraso = Math.min(retraso * 1.15, 400);
         }
 
-        if (transcurrido < tiempoTotalMinimo || retraso < 900) {
-            setTimeout(animarConTension, retraso);
-        } else {
-            setTimeout(() => {
-                if (!seleccionadas.has(nuevoIdx)) {
-                    cards[nuevoIdx].classList.remove('activa');
-                }
-
-                let idxFinal;
-                do { 
-                    idxFinal = Math.floor(Math.random() * cards.length); 
-                } while (idxFinal === nuevoIdx);
-
-                cards[idxFinal].classList.add('activa');
-                playTickSound();
-
-                setTimeout(() => {
-                    if (seleccionadas.has(idxFinal)) {
-                        seleccionadas.delete(idxFinal);
-                        cards[idxFinal].classList.remove('activa');
-                    } else {
-                        seleccionadas.add(idxFinal);
-                        cards[idxFinal].classList.add('activa');
-                    }
-
-                    finalizarRuleta(idxFinal);
-                    document.getElementById('mosaico').classList.remove('ruleta-activa');
-                    risaAudio.pause();
-                    risaAudio.currentTime = 0;
-                    playSuccessSound();
-                    btn.disabled = false;
-                }, 500);
-
-            }, 1200); 
-        }
+        setTimeout(animarConTension, retraso);
     }
+
     animarConTension();
 }
 
