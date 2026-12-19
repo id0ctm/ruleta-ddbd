@@ -16,10 +16,10 @@
     <h1>Ruleta DBD</h1>
 </div>
 
-<!-- 🔹 NUEVO: selector -->
-<div style="margin-bottom: 20px;">
-    <button onclick="cambiarModo('survivor')">SURVI</button>
-    <button onclick="cambiarModo('killer')">KILLER</button>
+<div class="selector-modo">
+    <button id="btnModoSurvivor" onclick="cambiarModo('survivor')">SURVI</button>
+    <button id="btnModoKiller" onclick="cambiarModo('killer')">KILLER</button>
+    <button id="btnModoBuild" onclick="cambiarModo('build')">BUILD AUTO</button>
 </div>
 
 <div class="controles">
@@ -38,7 +38,22 @@
     <button onclick="mezclarPerks()" style="background: #444;">MEZCLAR</button>
 </div>
 
-<div id="mosaico" class="mosaico"></div>
+<div class="layout-principal">
+    <div class="columna-ruleta">
+        <div id="mosaico" class="mosaico"></div>
+
+        <div id="panelBuild" class="panel-build" style="display: none;">
+            <button id="btnSacarBuild" onclick="sacarBuildAuto()">SACAR BUILD</button>
+            <div id="buildContenedor" class="build-contenedor"></div>
+        </div>
+    </div>
+
+    <aside class="columna-historial">
+        <h3>Historial</h3>
+        <div id="historial" class="historial"></div>
+        <button class="btn-limpiar" onclick="limpiarHistorial()">LIMPIAR</button>
+    </aside>
+</div>
 
 <div id="resultado" class="resultado-oculto">
     <h2 id="nombreGanador"></h2>
@@ -49,5 +64,7 @@
 <audio id="musicaFondo" src="musica.mp3" loop preload="auto"></audio>
 <script src="script.js"></script>
 
+</body>
+</html>
 </body>
 </html>
