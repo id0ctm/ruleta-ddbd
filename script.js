@@ -102,16 +102,16 @@ const MIS_KILLERS = [
     "chucky","dracula","unknown","ghoul"
 ];
 
-// 🔹 PERKS ORIGINALES
+// 🔹 PERKS ORIGINALES (las que tienen imagen en la carpeta perks)
 const MIS_PERKS = [
-    "tenacidad", "resiliencia", "caidaequilibrada", "fajador", "adrenalina", 
-    "cuesteloquecueste", "dejavu", "distraccion", "oportunidades", "granadaaturdidora", 
-    "voluntaddehierro", "esprint", "alerta", "demuestraloquevales", "postratamiento", 
-    "autodidacta", "bailaconmigo", "fijacion", "serenidad", "fuerzainterior", 
-    "defrente", "golpedecisivo", "velocidadsilenciosa", "minaexplosiva", "giroargumental", 
-    "inquebrantable", "construccionduradera", "dramaturgia", "exitoarrollador", "agilidad", 
-    "engaño", "resurgimiento", "despierta", "viarapida", "sistemadeespionaje", 
-    "vigilia", "instintodesaqueador", "autopreservacion", "camaraderia", "conexionempatica", 
+    "tenacidad", "resiliencia", "caidaequilibrada", "fajador", "adrenalina",
+    "cuesteloquecueste", "dejavu", "distraccion", "oportunidades", "granadaaturdidora",
+    "voluntaddehierro", "esprint", "alerta", "demuestraloquevales", "postratamiento",
+    "autodidacta", "bailaconmigo", "fijacion", "serenidad", "fuerzainterior",
+    "defrente", "golpedecisivo", "velocidadsilenciosa", "minaexplosiva", "giroargumental",
+    "inquebrantable", "construccionduradera", "dramaturgia", "exitoarrollador", "agilidad",
+    "engaño", "resurgimiento", "despierta", "viarapida", "sistemadeespionaje",
+    "vigilia", "instintodesaqueador", "autopreservacion", "camaraderia", "conexionempatica",
     "escalofrios", "liberacion", "luchadepoderes", "nosvemos", "pasion", "elegancia", "cincopasosadelante",
     "estadodeflujo", "ultimoenfrentamiento"
 ];
@@ -161,12 +161,18 @@ function mostrarPestana(modo) {
     const p = pestanas[modo];
     if (p.cartas.length === 0) crearCartas(modo); // primera vez: mezcla y crea
     document.getElementById('mosaico').replaceChildren(...p.cartas);
+
+    // La primera vez que entras sin selección guardada, pregunta qué tienes
+    if (seleccion[modo] === null && !yaPreguntado[modo]) {
+        yaPreguntado[modo] = true;
+        abrirPanelSeleccion(modo);
+    }
 }
 
 // Mezcla una lista nueva y crea las cartas de esa pestaña
 function crearCartas(modo) {
     const p = pestanas[modo];
-    const lista = modo === "survivor" ? MIS_PERKS : MIS_KILLERS;
+    const lista = modo === "survivor" ? perksDisponibles() : killersDisponibles();
     const carpeta = modo === "survivor" ? "perks" : "killers";
     const diccionario = modo === "survivor" ? TRADUCCION_PERKS : TRADUCCION_KILLERS;
 
@@ -181,11 +187,6 @@ function crearCartas(modo) {
         div.dataset.nombre = diccionario[nombre] || nombre;
         return div;
     });
-}
-
-// Mantiene el nombre original (el index.html todavía lo nombra al cargar)
-function cargarPerksPredefinidas() {
-    cambiarModo(modoActual === 'build' ? 'survivor' : modoActual);
 }
 
 // 🔹 VOLUMEN Y AUDIO
@@ -332,7 +333,7 @@ function iniciarRuletaAleatoria() {
         let idx;
         do {
             idx = Math.floor(Math.random() * cards.length);
-        } while (idx === excluir);
+        } while (idx === excluir && cards.length > 1);
         return idx;
     }
 
@@ -538,12 +539,12 @@ function limpiarHistorial() {
     dibujarHistorial();
 }
 
-// 🔹 BUILD AUTOMÁTICO (4 perks al azar)
+// 🔹 BUILD AUTOMÁTICO (4 perks al azar, solo de las que marcaste)
 function sacarBuildAuto() {
     const cont = document.getElementById('buildContenedor');
     cont.innerHTML = '';
 
-    const elegidas = [...MIS_PERKS].sort(() => Math.random() - 0.5).slice(0, 4);
+    const elegidas = perksDisponibles().sort(() => Math.random() - 0.5).slice(0, 4);
 
     elegidas.forEach((nombre, i) => {
         const div = document.createElement('div');
@@ -567,6 +568,373 @@ function sacarBuildAuto() {
 
     playSuccessSound();
 }
+
+// 🔹 SURVIVORS Y SUS PERKS (los que tienes, con los nombres tal como salen en el juego)
+const SURVIVORS = {
+    "Dwight Fairfield": ["Vínculo", "Demuestra lo que vales", "Líder"],
+    "Meg Thomas": ["Velocidad silenciosa", "Esprint", "Adrenalina"],
+    "Claudette Morel": ["Empatía", "Conocimientos de botánica", "Autocuración"],
+    "Jake Park": ["Voluntad de hierro", "Espíritu calmado", "Sabotear"],
+    "Nea Karlsson": ["Caída equilibrada", "Evasión urbana", "De la calle"],
+    "Bill Overbeck": ["Abandonado a tu suerte", "Tiempo prestado", "Inquebrantable"],
+    "Laurie Strode": ["Solo quedo yo", "Objeto de obsesión", "Golpe decisivo"],
+    "Ace Visconti": ["A mano descubierta", "Subir las apuestas", "As de la manga"],
+    "Feng Min": ["Pericia técnica", "Agilidad", "Alerta"],
+    "David King": ["Vamos a vivir para siempre", "Fajador", "Me da igual"],
+    "Quentin Smith": ["¡Despierta!", "Farmacia", "Vigilia"],
+    "David Tapp": ["Tenacidad", "Corazonada", "Bajo vigilancia"],
+    "Kate Denson": ["Baila conmigo", "Oportunidades", "Arrebato"],
+    "Adam Francis": ["Distracción", "Liberación", "Autodidacta"],
+    "Jeff Johansen": ["Ruptura", "Postratamiento", "Distorsión"],
+    "Jane Romero": ["Solidaridad", "Serenidad", "De frente"],
+    "Ash Williams": ["Nos vemos", "Sujétate", "El temple del hombre"],
+    "Nancy Wheeler": ["Mejor juntos", "Fuerza interior", "Fijación"],
+    "Steve Harrington": ["Niñero", "Camaradería", "Segundo aliento"],
+    "Yui Kimura": ["Golpe de suerte", "Por cualquier medio", "Fuga"],
+    "Cheryl Mason": ["Defensa del alma", "Pacto de sangre", "Alianza reprimida"],
+    "Felix Richter": ["Visionario", "Medidas desesperadas", "Diseñado para durar"],
+    "Élodie Rakoto": ["Detallista", "Engaño", "Lucha de poderes"],
+    "Yun-Jin Lee": ["Vía rápida", "Éxito arrollador", "Autopreservación"],
+    "Jill Valentine": ["Contramedida", "Resurgimiento", "Mina cegadora"],
+    "Leon S. Kennedy": ["Aguante el dolor", "Granada aturdidora", "Espíritu de novato"],
+    "Mikaela Reid": ["Clarividencia", "Bendición: Círculo de curación", "Bendición: Paso de las sombras"],
+    "Yoichi Asakawa": ["Consejos de papá", "Conexión empática", "Bendición: Teoría oscura"],
+    "Haddie Kaur": ["Enfoque interno", "Manifiesto residual", "Demasiado entusiasta"],
+    "Ada Wong": ["Sistema de espionaje", "Curación reactiva", "Perfil bajo"],
+    "Rebecca Chambers": ["Mejor que nuevo", "Consuelo", "Hiperconcentración"],
+    "Nicolas Cage": ["Dramaturgia", "Compañero de escena", "Giro argumental"],
+    "Sable Ward": ["Invocación: Arañas tejedoras", "Fortaleza en las sombras", "Malicia"],
+    "Lara Croft": ["Elegancia", "Endurecida", "Especialista"],
+    "Trevor Belmont": ["Ojos de Belmont", "Exultación", "Momento de gloria"],
+    "Rick Grimes": ["Ingenio apocalíptico", "¡Ven por mí!", "Trabajo en equipo: Entereza"],
+    "Michonne Grimes": ["Convicción", "Último enfrentamiento", "Trabajo en equipo: Lanzamiento"],
+    "Dustin Henderson": ["Trabajo en equipo: Circuito completo", "Cambio de planes", "Bada bada bum"],
+    "Once": ["Percepción extrasensorial", "Te vemos", "Trabajo en equipo: Tono gentil"],
+    "Kwon Tae-Young": ["Estado de flujo", "Un lugar para nosotros", "Cinco movimientos adelante"],
+    "Sienna Shaw": ["Furia de la valquiria", "Trauma compartido", "El mejor regalo del mundo"]
+};
+
+// Perks que ya tenías con imagen bajo otro nombre (nombre normalizado → nombre de archivo existente)
+const ALIAS_PERKS = {
+    "minacegadora": "minaexplosiva",
+    "diseñadoparadurar": "construccionduradera",
+    "cincomovimientosadelante": "cincopasosadelante",
+    "porcualquiermedio": "cuesteloquecueste",
+    "demasiadoentusiasta": "pasion"
+};
+
+// "Vía rápida" → "viarapida" (sin tildes, espacios ni signos; la ñ se mantiene)
+function normalizarNombre(nombre) {
+    return nombre
+        .toLowerCase()
+        .replace(/ñ/g, '§')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/§/g, 'ñ')
+        .replace(/[^a-zñ0-9]/g, '');
+}
+
+// Catálogo con los ids (nombres de archivo) ya calculados
+const CATALOGO = Object.entries(SURVIVORS).map(([survivor, perks]) => ({
+    survivor,
+    perks: perks.map(nombre => {
+        const limpio = normalizarNombre(nombre);
+        const id = ALIAS_PERKS[limpio] || limpio;
+        // Las perks nuevas toman su nombre del catálogo; los alias también
+        if (!TRADUCCION_PERKS[id] || ALIAS_PERKS[limpio]) TRADUCCION_PERKS[id] = nombre;
+        return { id, nombre };
+    })
+}));
+
+// Perks generales: tienen imagen pero no pertenecen a ningún survivor
+const PERKS_EN_CATALOGO = new Set(CATALOGO.flatMap(s => s.perks.map(p => p.id)));
+const PERKS_GENERALES = MIS_PERKS.filter(id => !PERKS_EN_CATALOGO.has(id));
+
+// 🔹 SELECCIÓN DEL USUARIO (se guarda en el navegador)
+const CLAVE_SELECCION = 'ruletaDBD_seleccion_v2';
+// survivor = ids de las perks marcadas · killer = ids de los killers marcados
+// null = todavía no eligió (se usan todas)
+const seleccion = { survivor: null, killer: null };
+const yaPreguntado = { survivor: false, killer: false };
+let modoPanel = 'survivor';
+
+function cargarSeleccion() {
+    try {
+        const g = JSON.parse(localStorage.getItem(CLAVE_SELECCION));
+        if (!g) return;
+        if (Array.isArray(g.survivorExcluidas)) {
+            seleccion.survivor = MIS_PERKS.filter(id => !g.survivorExcluidas.includes(id));
+        }
+        if (Array.isArray(g.killerExcluidos)) {
+            seleccion.killer = MIS_KILLERS.filter(k => !g.killerExcluidos.includes(k));
+        }
+    } catch (e) {
+        // sin datos guardados
+    }
+}
+
+// Se guardan las que desmarcaste: así las perks o killers nuevos aparecen marcados
+function guardarSeleccion() {
+    try {
+        const datos = {
+            survivorExcluidas: seleccion.survivor === null
+                ? null : MIS_PERKS.filter(id => !seleccion.survivor.includes(id)),
+            killerExcluidos: seleccion.killer === null
+                ? null : MIS_KILLERS.filter(k => !seleccion.killer.includes(k))
+        };
+        localStorage.setItem(CLAVE_SELECCION, JSON.stringify(datos));
+    } catch (e) {
+        // si el navegador no deja guardar, se usa solo en esta sesión
+    }
+}
+
+// Perks que entran a la ruleta y al build automático
+function perksDisponibles() {
+    if (seleccion.survivor === null) return [...MIS_PERKS];
+    const resultado = MIS_PERKS.filter(id => seleccion.survivor.includes(id));
+    return resultado.length > 0 ? resultado : [...MIS_PERKS];
+}
+
+// Killers que entran a la ruleta
+function killersDisponibles() {
+    if (seleccion.killer === null) return [...MIS_KILLERS];
+    const resultado = MIS_KILLERS.filter(k => seleccion.killer.includes(k));
+    return resultado.length > 0 ? resultado : [...MIS_KILLERS];
+}
+
+// 🔹 PANEL DE SELECCIÓN + ENGRANAJE
+
+// Casilla de un killer
+function crearChip(valor, nombre, iconos, marcado) {
+    const label = document.createElement('label');
+    label.className = 'sel-chip' + (marcado ? ' marcado' : '');
+
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = valor;
+    input.checked = marcado;
+    input.addEventListener('change', () => label.classList.toggle('marcado', input.checked));
+
+    const cont = document.createElement('div');
+    cont.className = 'sel-iconos';
+    iconos.forEach(src => {
+        const img = document.createElement('div');
+        img.className = 'sel-icono';
+        img.style.backgroundImage = `url('${src}')`;
+        cont.appendChild(img);
+    });
+
+    const n = document.createElement('div');
+    n.className = 'sel-nombre';
+    n.textContent = nombre;
+
+    label.appendChild(input);
+    label.appendChild(cont);
+    label.appendChild(n);
+    return label;
+}
+
+// Casilla de una perk (apagada si todavía no tiene imagen)
+function crearChipPerk(p, marcado) {
+    const disponible = MIS_PERKS.includes(p.id);
+
+    const label = document.createElement('label');
+    label.className = 'sel-perk' + (disponible ? '' : ' sin-imagen') + (disponible && marcado ? ' marcado' : '');
+    if (!disponible) {
+        label.title = `Sin imagen: sube perks/${p.id}.png y agrega "${p.id}" a MIS_PERKS`;
+    }
+
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = p.id;
+    input.checked = disponible && marcado;
+    input.disabled = !disponible;
+    if (disponible) {
+        input.addEventListener('change', () => label.classList.toggle('marcado', input.checked));
+    }
+
+    const icono = document.createElement('div');
+    icono.className = 'sel-icono';
+    if (disponible) icono.style.backgroundImage = `url('perks/${p.id}.png')`;
+
+    const nombre = document.createElement('span');
+    nombre.className = 'sel-perk-nombre';
+    nombre.textContent = p.nombre;
+
+    label.appendChild(input);
+    label.appendChild(icono);
+    label.appendChild(nombre);
+    return label;
+}
+
+// Bloque de un survivor con sus perks y el botón TODAS / NINGUNA
+function crearBloqueSurvivor(nombreSurvivor, perks, marcadas) {
+    const bloque = document.createElement('div');
+    bloque.className = 'sel-survivor';
+
+    const cabecera = document.createElement('div');
+    cabecera.className = 'sel-cabecera';
+
+    const titulo = document.createElement('div');
+    titulo.className = 'sel-survivor-nombre';
+    titulo.textContent = nombreSurvivor;
+
+    const btn = document.createElement('button');
+    btn.className = 'sel-toggle';
+    btn.textContent = 'TODAS / NINGUNA';
+
+    cabecera.appendChild(titulo);
+    cabecera.appendChild(btn);
+
+    const fila = document.createElement('div');
+    fila.className = 'sel-perks';
+    perks.forEach(p => fila.appendChild(crearChipPerk(p, marcadas.includes(p.id))));
+
+    btn.addEventListener('click', () => {
+        const inputs = [...fila.querySelectorAll('input:not(:disabled)')];
+        const marcarTodas = inputs.some(i => !i.checked);
+        inputs.forEach(i => {
+            i.checked = marcarTodas;
+            i.parentElement.classList.toggle('marcado', marcarTodas);
+        });
+    });
+
+    bloque.appendChild(cabecera);
+    bloque.appendChild(fila);
+    return bloque;
+}
+
+function crearInterfazSeleccion() {
+    // Engranaje en la esquina superior derecha
+    const engranaje = document.createElement('button');
+    engranaje.id = 'btnEngranaje';
+    engranaje.title = 'Elegir mis perks y killers';
+    engranaje.textContent = '⚙';
+    engranaje.addEventListener('click', () => {
+        abrirPanelSeleccion(modoActual === 'killer' ? 'killer' : 'survivor');
+    });
+    document.body.appendChild(engranaje);
+
+    // Panel de selección
+    const panel = document.createElement('div');
+    panel.id = 'panelSeleccion';
+    panel.innerHTML = `
+        <div class="sel-caja">
+            <h2 id="selTitulo"></h2>
+            <p id="selSubtitulo"></p>
+            <div class="sel-acciones">
+                <button id="selTodo" class="sel-mini">MARCAR TODO</button>
+                <button id="selNada" class="sel-mini">DESMARCAR TODO</button>
+            </div>
+            <div id="selGrid" class="sel-grid"></div>
+            <div id="selNota" class="sel-nota"></div>
+            <div id="selAviso" class="sel-aviso"></div>
+            <div class="sel-botones">
+                <button id="selCancelar" class="sel-cancelar">CANCELAR</button>
+                <button id="selGuardar">GUARDAR</button>
+            </div>
+        </div>`;
+    document.body.appendChild(panel);
+
+    document.getElementById('selTodo').addEventListener('click', () => cambiarTodos(true));
+    document.getElementById('selNada').addEventListener('click', () => cambiarTodos(false));
+    document.getElementById('selCancelar').addEventListener('click', cerrarPanelSeleccion);
+    document.getElementById('selGuardar').addEventListener('click', guardarPanelSeleccion);
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') cerrarPanelSeleccion();
+    });
+}
+
+function abrirPanelSeleccion(modo) {
+    if (ruletaEnCurso) return;
+    modoPanel = modo;
+    const esSurv = modo === 'survivor';
+
+    document.getElementById('selTitulo').textContent =
+        esSurv ? '¿Qué perks quieres usar?' : '¿Qué killers tienes?';
+    document.getElementById('selSubtitulo').textContent = esSurv
+        ? 'Marca las perks para la ruleta y el build automático. El botón de cada survivor marca o desmarca todas sus perks.'
+        : 'La ruleta usará solo los killers que marques.';
+    document.getElementById('selAviso').textContent = '';
+    document.getElementById('selNota').textContent = '';
+
+    const grid = document.getElementById('selGrid');
+    grid.innerHTML = '';
+    grid.className = esSurv ? 'sel-lista' : 'sel-grid';
+
+    if (esSurv) {
+        const marcadas = seleccion.survivor === null ? MIS_PERKS : seleccion.survivor;
+        let ocultos = 0;
+
+        CATALOGO.forEach(s => {
+            if (!s.perks.some(p => MIS_PERKS.includes(p.id))) {
+                ocultos++; // ninguna de sus perks tiene imagen todavía
+                return;
+            }
+            grid.appendChild(crearBloqueSurvivor(s.survivor, s.perks, marcadas));
+        });
+
+        if (PERKS_GENERALES.length > 0) {
+            const generales = PERKS_GENERALES.map(id => ({ id, nombre: TRADUCCION_PERKS[id] || id }));
+            grid.appendChild(crearBloqueSurvivor('Perks generales', generales, marcadas));
+        }
+
+        if (ocultos > 0) {
+            document.getElementById('selNota').textContent =
+                `${ocultos} survivors no se muestran porque todavía no tienen ninguna perk con imagen.`;
+        }
+    } else {
+        const marcados = seleccion.killer === null ? MIS_KILLERS : seleccion.killer;
+        MIS_KILLERS.forEach(id => {
+            grid.appendChild(crearChip(
+                id,
+                TRADUCCION_KILLERS[id] || id,
+                [`killers/${id}.png`],
+                marcados.includes(id)
+            ));
+        });
+    }
+
+    document.getElementById('panelSeleccion').classList.add('visible');
+}
+
+function cerrarPanelSeleccion() {
+    const panel = document.getElementById('panelSeleccion');
+    if (panel) panel.classList.remove('visible');
+}
+
+function cambiarTodos(valor) {
+    document.querySelectorAll('#selGrid input:not(:disabled)').forEach(i => {
+        i.checked = valor;
+        i.parentElement.classList.toggle('marcado', valor);
+    });
+}
+
+function guardarPanelSeleccion() {
+    const marcados = [...document.querySelectorAll('#selGrid input:checked')].map(i => i.value);
+
+    if (marcados.length === 0) {
+        document.getElementById('selAviso').textContent = 'Marca al menos una opción.';
+        return;
+    }
+
+    if (modoPanel === 'survivor') {
+        seleccion.survivor = marcados;
+    } else {
+        seleccion.killer = marcados;
+    }
+
+    guardarSeleccion();
+    cerrarPanelSeleccion();
+
+    // Reconstruye las cartas de esa pestaña con la nueva selección
+    crearCartas(modoPanel);
+    if (modoActual === modoPanel) {
+        document.getElementById('mosaico').replaceChildren(...pestanas[modoPanel].cartas);
+    }
+}
+
+cargarSeleccion();
+crearInterfazSeleccion();
 
 // 🔹 EJECUCIÓN INICIAL AL CARGAR LA PÁGINA
 window.onload = function() {
