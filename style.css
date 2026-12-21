@@ -1007,3 +1007,66 @@ body:has(#resultado.resultado-visible) .controles {
         position: static;
     }
 }
+
+/* --- DESCRIPCIÓN DE LAS PERKS (marca "i" y cuadro flotante) --- */
+.sel-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-left: 2px;
+    border: 1px solid #ff3333;
+    border-radius: 50%;
+    color: #ff3333;
+    font-size: 12px;
+    font-weight: 700;
+    font-style: italic;
+    cursor: help;
+}
+
+.sel-info:hover {
+    background: #ff3333;
+    color: #fff;
+}
+
+#tooltipPerk {
+    position: fixed;
+    display: none;
+    z-index: 20001;
+    max-width: 320px;
+    padding: 12px 14px;
+    background: rgba(8, 8, 8, 0.98);
+    border: 1px solid #ff3333;
+    border-radius: 12px;
+    box-shadow: 0 0 25px rgba(255, 51, 51, 0.35);
+    pointer-events: none;
+}
+
+#tooltipPerk.visible {
+    display: block;
+}
+
+.tooltip-titulo {
+    margin-bottom: 4px;
+    color: #ff3333;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.tooltip-texto {
+    color: #ddd;
+    font-size: 16px;
+    line-height: 1.3;
+}
+
+.tooltip-aviso {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed #555;
+    color: #999;
+    font-size: 13px;
+}
