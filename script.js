@@ -113,7 +113,81 @@ const MIS_PERKS = [
     "engaño", "resurgimiento", "despierta", "viarapida", "sistemadeespionaje",
     "vigilia", "instintodesaqueador", "autopreservacion", "camaraderia", "conexionempatica",
     "escalofrios", "liberacion", "luchadepoderes", "nosvemos", "pasion", "elegancia", "cincopasosadelante",
-    "estadodeflujo", "ultimoenfrentamiento"
+    "estadodeflujo", "ultimoenfrentamiento",
+    // Dwight Fairfield
+    "vinculo", "lider",
+    // Claudette Morel
+    "empatia", "conocimientosdebotanica", "autocuracion",
+    // Jake Park
+    "espiritucalmado", "sabotear",
+    // Nea Karlsson
+    "evasionurbana", "delacalle",
+    // Bill Overbeck
+    "abandonadoatusuerte", "tiempoprestado",
+    // Laurie Strode
+    "soloquedoyo", "objetodeobsesion",
+    // Ace Visconti
+    "amanodescubierta", "subirlasapuestas", "asdelamanga",
+    // Feng Min
+    "periciatecnica",
+    // David King
+    "vamosavivirparasiempre", "medaigual",
+    // Quentin Smith
+    "farmacia",
+    // David Tapp
+    "corazonada", "bajovigilancia",
+    // Kate Denson
+    "arrebato",
+    // Jeff Johansen
+    "ruptura", "distorsion",
+    // Jane Romero
+    "solidaridad",
+    // Ash Williams
+    "sujetate", "eltempledelhombre",
+    // Nancy Wheeler
+    "mejorjuntos",
+    // Steve Harrington
+    "niñero", "segundoaliento",
+    // Yui Kimura
+    "golpedesuerte", "fuga",
+    // Cheryl Mason
+    "defensadelalma", "pactodesangre", "alianzareprimida",
+    // Felix Richter
+    "visionario", "medidasdesesperadas",
+    // Élodie Rakoto
+    "detallista",
+    // Jill Valentine
+    "contramedida",
+    // Leon S. Kennedy
+    "aguanteeldolor", "espiritudenovato",
+    // Mikaela Reid
+    "clarividencia", "bendicioncirculodecuracion", "bendicionpasodelassombras",
+    // Yoichi Asakawa
+    "consejosdepapa", "bendicionteoriaoscura",
+    // Haddie Kaur
+    "enfoqueinterno", "manifiestoresidual",
+    // Ada Wong
+    "curacionreactiva", "perfilbajo",
+    // Rebecca Chambers
+    "mejorquenuevo", "consuelo", "hiperconcentracion",
+    // Nicolas Cage
+    "compañerodeescena",
+    // Sable Ward
+    "invocacionarañastejedoras", "fortalezaenlassombras", "malicia",
+    // Lara Croft
+    "endurecida", "especialista",
+    // Trevor Belmont
+    "ojosdebelmont", "exultacion", "momentodegloria",
+    // Rick Grimes
+    "ingenioapocaliptico", "venpormi", "trabajoenequipoentereza",
+    // Michonne Grimes
+    "conviccion", "trabajoenequipolanzamiento",
+    // Dustin Henderson
+    "trabajoenequipocircuitocompleto", "cambiodeplanes", "badabadabum",
+    // Once
+    "percepcionextrasensorial", "tevemos", "trabajoenequipotonogentil",
+    // Kwon Tae-Young
+    "unlugarparanosotros"
 ];
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
