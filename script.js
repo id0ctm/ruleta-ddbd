@@ -110,7 +110,10 @@ const MIS_KILLERS = [
     "executioner","blight","twins","trickster",
     "nemesis","artist","onryo",
     "dredge","mastermind","knight","springtrap",
-    "chucky","dracula","unknown","ghoul"
+    "chucky","dracula","unknown","ghoul", "cenobite",
+    "first", "houndmaster", "judgement", "krasue",
+    "singularity", "skullmerchant", "slasher",
+    "terrifier", "vecna", "xenomorph"
 ];
 
 // 🔹 PERKS ORIGINALES (las que tienen imagen en la carpeta perks)
