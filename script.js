@@ -96,9 +96,9 @@ const TRADUCCION_KILLERS = {
     "singularity": "Singularidad",
     "skullmerchant": "La Comerciante",
     "slasher": "Jason",
-    "terrifier": "Art",
+    "terrifier": "El Aterrador",
     "vecna": "Vecna",
-    "xenomorph": "Xenomorfo"
+    "xenomorph": "El Xenomorfo"
 };
 
 // 🔹 KILLERS
