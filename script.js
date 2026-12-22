@@ -87,7 +87,18 @@ const TRADUCCION_KILLERS = {
     "springtrap": "Springtrap",
     "chucky": "Chucky",
     "dracula": "Dracula",
-    "ghoul": "The Ghoul"
+    "ghoul": "The Ghoul",
+    "cenobite": "Cenobita",
+    "first": "El Primero",
+    "houndmaster": "Domadora",
+    "judgement": "El Juicio",
+    "krasue": "Krasue",
+    "singularity": "Singularidad",
+    "skullmerchant": "La Comerciante",
+    "slasher": "Jason",
+    "terrifier": "Art",
+    "vecna": "Vecna",
+    "xenomorph": "Xenomorfo"
 };
 
 // 🔹 KILLERS
