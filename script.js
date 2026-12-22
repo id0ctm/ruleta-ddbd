@@ -82,7 +82,6 @@ const TRADUCCION_KILLERS = {
     "nemesis": "Nemesis",
     "artist": "La Artista",
     "onryo": "Onryo",
-    "dredge": "The Dredge",
     "knight": "El Caballero",
     "springtrap": "El Animatronico",
     "chucky": "El Chico Bueno",
