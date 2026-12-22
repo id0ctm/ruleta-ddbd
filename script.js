@@ -50,7 +50,8 @@ const TRADUCCION_PERKS = {
     "tenacidad": "Tenacidad",
     "viarapida": "Vía Rápida",
     "vigilia": "Vigilia",
-    "despierta": "Despierta"
+    "despierta": "Despierta",
+    "dredge"; "La Draga"
 };
 
 const TRADUCCION_KILLERS = {
