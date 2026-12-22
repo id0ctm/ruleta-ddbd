@@ -99,7 +99,6 @@ const TRADUCCION_KILLERS = {
     "terrifier": "El Aterrador",
     "vecna": "El Liche",
     "xenomorph": "El Xenomorfo"
-    "dredge": "La Plaga"
 };
 
 // 🔹 KILLERS
@@ -109,7 +108,7 @@ const MIS_KILLERS = [
     "pig","clown","spirit","legion","plague",
     "ghostface","demogorgon","oni","deathslinger",
     "executioner","blight","twins","trickster",
-    "nemesis","artist","onryo", "dredge"
+    "nemesis","artist","onryo",
     "dredge","mastermind","knight","springtrap",
     "chucky","dracula","unknown","ghoul", "cenobite",
     "first", "houndmaster", "judgement", "krasue",
