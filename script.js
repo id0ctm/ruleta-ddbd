@@ -57,7 +57,7 @@ const TRADUCCION_KILLERS = {
     "ghostface": "Ghost Face",
     "deathslinger": "El Arponero",
     "executioner": "El Ejecutador",
-    "mastermind": "La Mente maestra",
+    "mastermind": "La Mente Maestra",
     "unknown": "Lo Desconocido",
     "trapper": "El Trampero",
     "wraith": "El Espectro",
@@ -85,20 +85,21 @@ const TRADUCCION_KILLERS = {
     "dredge": "The Dredge",
     "knight": "El Caballero",
     "springtrap": "El Animatronico",
-    "chucky": "Chucky",
-    "dracula": "Dracula",
+    "chucky": "El Chico Bueno",
+    "dracula": "El Señor Oscuro",
     "ghoul": "El Ghoul",
-    "cenobite": "Cenobita",
-    "first": "El Primero",
-    "houndmaster": "Domadora",
+    "cenobite": "El Cenobita",
+    "first": "Uno",
+    "houndmaster": "La Señora de Los Sabuesos",
     "judgement": "El Juicio",
-    "krasue": "Krasue",
+    "krasue": "La Krasue",
     "singularity": "Singularidad",
-    "skullmerchant": "La Comerciante",
-    "slasher": "Jason",
+    "skullmerchant": "La Comerciante de Calaveras",
+    "slasher": "El Acuchillador",
     "terrifier": "El Aterrador",
-    "vecna": "Vecna",
+    "vecna": "El Liche",
     "xenomorph": "El Xenomorfo"
+    "dredge": "La Plaga"
 };
 
 // 🔹 KILLERS
@@ -108,7 +109,7 @@ const MIS_KILLERS = [
     "pig","clown","spirit","legion","plague",
     "ghostface","demogorgon","oni","deathslinger",
     "executioner","blight","twins","trickster",
-    "nemesis","artist","onryo",
+    "nemesis","artist","onryo", "dredge"
     "dredge","mastermind","knight","springtrap",
     "chucky","dracula","unknown","ghoul", "cenobite",
     "first", "houndmaster", "judgement", "krasue",
