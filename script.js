@@ -564,6 +564,7 @@ const MAX_HISTORIAL = { survivor: 10, killer: 10, build: 12 };
 const SUBTITULOS_HISTORIAL = { survivor: 'Survivors', killer: 'Killers', build: 'Builds' };
 
 function agregarAlHistorial(nombreOriginal, carpeta, diccionario, modo = modoActual) {
+    registrarResultado(nombreOriginal, carpeta, modo);
     const lista = historiales[modo];
     lista.unshift({
         nombre: diccionario[nombreOriginal] || nombreOriginal,
@@ -640,6 +641,7 @@ function sacarBuildAuto() {
         agregarAlHistorial(nombre, 'perks', TRADUCCION_PERKS);
     });
 
+    registrarBuild();
     playSuccessSound();
 }
 
@@ -995,6 +997,7 @@ function killersDisponibles() {
 function crearChip(valor, nombre, iconos, marcado) {
     const label = document.createElement('label');
     label.className = 'sel-chip' + (marcado ? ' marcado' : '');
+    label.dataset.busca = normalizarBusqueda(nombre);
 
     const input = document.createElement('input');
     input.type = 'checkbox';
@@ -1027,6 +1030,7 @@ function crearChipPerk(p, marcado) {
 
     const label = document.createElement('label');
     label.className = 'sel-perk' + (disponible ? '' : ' sin-imagen') + (disponible && marcado ? ' marcado' : '');
+    label.dataset.busca = normalizarBusqueda(p.nombre);
 
     const input = document.createElement('input');
     input.type = 'checkbox';
@@ -1112,6 +1116,7 @@ function ocultarTooltipPerk() {
 function crearBloqueSurvivor(nombreSurvivor, perks, marcadas) {
     const bloque = document.createElement('div');
     bloque.className = 'sel-survivor';
+    bloque.dataset.busca = normalizarBusqueda(nombreSurvivor);
 
     const cabecera = document.createElement('div');
     cabecera.className = 'sel-cabecera';
@@ -1132,7 +1137,8 @@ function crearBloqueSurvivor(nombreSurvivor, perks, marcadas) {
     perks.forEach(p => fila.appendChild(crearChipPerk(p, marcadas.includes(p.id))));
 
     btn.addEventListener('click', () => {
-        const inputs = [...fila.querySelectorAll('input:not(:disabled)')];
+        const inputs = [...fila.querySelectorAll('input:not(:disabled)')]
+            .filter(i => !i.parentElement.classList.contains('oculto'));
         const marcarTodas = inputs.some(i => !i.checked);
         inputs.forEach(i => {
             i.checked = marcarTodas;
@@ -1163,11 +1169,13 @@ function crearInterfazSeleccion() {
         <div class="sel-caja">
             <h2 id="selTitulo"></h2>
             <p id="selSubtitulo"></p>
+            <input id="selBuscar" type="search" placeholder="Buscar…" autocomplete="off">
             <div class="sel-acciones">
                 <button id="selTodo" class="sel-mini">MARCAR TODO</button>
                 <button id="selNada" class="sel-mini">DESMARCAR TODO</button>
             </div>
             <div id="selGrid" class="sel-grid"></div>
+            <div id="selVacio" class="sel-nota" style="display:none">No hay resultados para esa búsqueda.</div>
             <div id="selNota" class="sel-nota"></div>
             <div id="selAviso" class="sel-aviso"></div>
             <div class="sel-botones">
@@ -1183,13 +1191,17 @@ function crearInterfazSeleccion() {
     document.body.appendChild(tooltip);
     document.addEventListener('click', ocultarTooltipPerk);
     document.getElementById('selGrid').addEventListener('scroll', ocultarTooltipPerk);
+    document.getElementById('selBuscar').addEventListener('input', aplicarFiltroPanel);
 
     document.getElementById('selTodo').addEventListener('click', () => cambiarTodos(true));
     document.getElementById('selNada').addEventListener('click', () => cambiarTodos(false));
     document.getElementById('selCancelar').addEventListener('click', cerrarPanelSeleccion);
     document.getElementById('selGuardar').addEventListener('click', guardarPanelSeleccion);
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') cerrarPanelSeleccion();
+        if (e.key === 'Escape') {
+            cerrarPanelSeleccion();
+            cerrarStats();
+        }
     });
 }
 
@@ -1205,6 +1217,9 @@ function abrirPanelSeleccion(modo) {
         : 'La ruleta usará solo los killers que marques.';
     document.getElementById('selAviso').textContent = '';
     document.getElementById('selNota').textContent = '';
+    const buscar = document.getElementById('selBuscar');
+    buscar.value = '';
+    buscar.placeholder = esSurv ? 'Buscar perk o survivor…' : 'Buscar killer…';
 
     const grid = document.getElementById('selGrid');
     grid.innerHTML = '';
@@ -1243,7 +1258,9 @@ function abrirPanelSeleccion(modo) {
         });
     }
 
+    aplicarFiltroPanel();
     document.getElementById('panelSeleccion').classList.add('visible');
+    if (!('ontouchstart' in window)) buscar.focus();
 }
 
 function cerrarPanelSeleccion() {
@@ -1254,6 +1271,7 @@ function cerrarPanelSeleccion() {
 
 function cambiarTodos(valor) {
     document.querySelectorAll('#selGrid input:not(:disabled)').forEach(i => {
+        if (i.parentElement.classList.contains('oculto')) return; // respeta el filtro del buscador
         i.checked = valor;
         i.parentElement.classList.toggle('marcado', valor);
     });
@@ -1283,8 +1301,281 @@ function guardarPanelSeleccion() {
     }
 }
 
+// 🔹 BUSCADOR DEL PANEL (sin tildes, espacios ni signos; la ñ cuenta como n)
+function normalizarBusqueda(texto) {
+    return texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+}
+
+function aplicarFiltroPanel() {
+    const q = normalizarBusqueda(document.getElementById('selBuscar').value);
+    const grid = document.getElementById('selGrid');
+    let visibles = 0;
+
+    if (grid.classList.contains('sel-lista')) {
+        grid.querySelectorAll('.sel-survivor').forEach(bloque => {
+            // Si coincide el nombre del survivor, se muestran todas sus perks
+            const coincideSurvivor = q !== '' && bloque.dataset.busca.includes(q);
+            let alguno = false;
+            bloque.querySelectorAll('.sel-perk').forEach(chip => {
+                const coincide = q === '' || coincideSurvivor || chip.dataset.busca.includes(q);
+                chip.classList.toggle('oculto', !coincide);
+                if (coincide) { alguno = true; visibles++; }
+            });
+            bloque.classList.toggle('oculto', !alguno);
+        });
+    } else {
+        grid.querySelectorAll('.sel-chip').forEach(chip => {
+            const coincide = q === '' || chip.dataset.busca.includes(q);
+            chip.classList.toggle('oculto', !coincide);
+            if (coincide) visibles++;
+        });
+    }
+
+    grid.scrollTop = 0;
+    document.getElementById('selVacio').style.display = visibles === 0 ? 'block' : 'none';
+}
+
+// 🔹 ESTADÍSTICAS (se guardan en el navegador)
+const CLAVE_STATS = 'ruletaDBD_stats_v1';
+let stats = { giros: { survivor: 0, killer: 0, build: 0 }, perks: {}, killers: {}, desde: Date.now() };
+
+// A qué survivor pertenece cada perk (para la lista de survivors más sacados)
+const PERK_A_SURVIVOR = {};
+CATALOGO.forEach(s => s.perks.forEach(p => { PERK_A_SURVIVOR[p.id] = s.survivor; }));
+PERKS_GENERALES.forEach(id => { PERK_A_SURVIVOR[id] = 'Perks generales'; });
+
+function cargarStats() {
+    try {
+        const g = JSON.parse(localStorage.getItem(CLAVE_STATS));
+        if (!g) return;
+        stats.giros = Object.assign({ survivor: 0, killer: 0, build: 0 }, g.giros);
+        stats.perks = g.perks || {};
+        stats.killers = g.killers || {};
+        stats.desde = g.desde || Date.now();
+    } catch (e) {
+        // sin datos guardados
+    }
+}
+
+function guardarStats() {
+    try {
+        localStorage.setItem(CLAVE_STATS, JSON.stringify(stats));
+    } catch (e) {
+        // si el navegador no deja guardar, se cuenta solo en esta sesión
+    }
+}
+
+// Cada perk o killer que sale se suma; en SURVI y KILLER cuenta además un sorteo
+function registrarResultado(id, carpeta, modo) {
+    if (carpeta === 'perks') {
+        stats.perks[id] = (stats.perks[id] || 0) + 1;
+    } else {
+        stats.killers[id] = (stats.killers[id] || 0) + 1;
+    }
+    if (modo === 'survivor' || modo === 'killer') stats.giros[modo]++;
+    guardarStats();
+}
+
+function registrarBuild() {
+    stats.giros.build++;
+    guardarStats();
+}
+
+function topDe(conteos, n = 5) {
+    return Object.entries(conteos).sort((a, b) => b[1] - a[1]).slice(0, n);
+}
+
+// Una fila con nombre, barra y número
+function filaStats({ nombre, texto, porcentaje, icono }) {
+    const fila = document.createElement('div');
+    fila.className = 'stats-fila';
+
+    if (icono) {
+        const ic = document.createElement('div');
+        ic.className = 'stats-icono';
+        ic.style.backgroundImage = `url('${icono}')`;
+        fila.appendChild(ic);
+    }
+
+    const centro = document.createElement('div');
+    centro.className = 'stats-centro';
+
+    const n = document.createElement('div');
+    n.className = 'stats-nombre';
+    n.textContent = nombre;
+
+    const barra = document.createElement('div');
+    barra.className = 'stats-barra';
+    const relleno = document.createElement('div');
+    relleno.className = 'stats-relleno';
+    relleno.style.width = Math.max(4, Math.round(porcentaje)) + '%';
+    barra.appendChild(relleno);
+
+    centro.appendChild(n);
+    centro.appendChild(barra);
+
+    const c = document.createElement('div');
+    c.className = 'stats-cantidad';
+    c.textContent = texto;
+
+    fila.appendChild(centro);
+    fila.appendChild(c);
+    return fila;
+}
+
+function cajaStats(titulo, filas) {
+    const caja = document.createElement('div');
+    caja.className = 'stats-caja';
+    const h = document.createElement('h3');
+    h.textContent = titulo;
+    caja.appendChild(h);
+    filas.forEach(f => caja.appendChild(f));
+    return caja;
+}
+
+// Caja con un top: la barra más larga es la que más salió
+function cajaTop(titulo, items) {
+    if (items.length === 0) return cajaStats(titulo, []);
+    const max = items[0].cantidad;
+    return cajaStats(titulo, items.map(it => filaStats({
+        nombre: it.nombre,
+        texto: String(it.cantidad),
+        porcentaje: (it.cantidad / max) * 100,
+        icono: it.icono
+    })));
+}
+
+function abrirStats() {
+    const g = stats.giros;
+    const cont = document.getElementById('statsContenido');
+    cont.innerHTML = '';
+    document.getElementById('statsDesde').textContent =
+        'Contando desde el ' + new Date(stats.desde).toLocaleDateString('es-CL');
+
+    // Totales
+    const totales = document.createElement('div');
+    totales.className = 'stats-totales';
+    [['Sorteos survi', g.survivor], ['Sorteos killer', g.killer], ['Builds', g.build]].forEach(([texto, valor]) => {
+        const t = document.createElement('div');
+        t.className = 'stats-total';
+        const b = document.createElement('b');
+        b.textContent = valor;
+        const sp = document.createElement('span');
+        sp.textContent = texto;
+        t.appendChild(b);
+        t.appendChild(sp);
+        totales.appendChild(t);
+    });
+    cont.appendChild(totales);
+
+    if (g.survivor + g.killer + g.build === 0) {
+        const vacio = document.createElement('div');
+        vacio.className = 'stats-vacio';
+        vacio.style.gridColumn = '1 / -1';
+        vacio.textContent = 'Aún no hay datos. Gira la ruleta y vuelve a mirar.';
+        cont.appendChild(vacio);
+    } else {
+        // Perks más sacadas (ruleta y build automático juntos)
+        cont.appendChild(cajaTop('Perks más sacadas', topDe(stats.perks).map(([id, n]) => ({
+            nombre: TRADUCCION_PERKS[id] || id, cantidad: n, icono: `perks/${id}.png`
+        }))));
+
+        // Survivors más sacados (suma de sus perks)
+        const porSurvivor = {};
+        Object.entries(stats.perks).forEach(([id, n]) => {
+            const duenio = PERK_A_SURVIVOR[id] || 'Otras perks';
+            porSurvivor[duenio] = (porSurvivor[duenio] || 0) + n;
+        });
+        cont.appendChild(cajaTop('Survivors más sacados', topDe(porSurvivor).map(([nombre, n]) => ({
+            nombre, cantidad: n
+        }))));
+
+        // Killers más sacados
+        cont.appendChild(cajaTop('Killers más sacados', topDe(stats.killers).map(([id, n]) => ({
+            nombre: TRADUCCION_KILLERS[id] || id, cantidad: n, icono: `killers/${id}.png`
+        }))));
+
+        // Cuántas ya han salido, entre las que tienes activas
+        const perksActivas = perksDisponibles();
+        const killersActivos = killersDisponibles();
+        const perksSalidas = perksActivas.filter(id => stats.perks[id]).length;
+        const killersSalidos = killersActivos.filter(id => stats.killers[id]).length;
+        cont.appendChild(cajaStats('Cuántas han salido', [
+            filaStats({
+                nombre: 'Perks',
+                texto: `${perksSalidas} de ${perksActivas.length}`,
+                porcentaje: (perksSalidas / perksActivas.length) * 100
+            }),
+            filaStats({
+                nombre: 'Killers',
+                texto: `${killersSalidos} de ${killersActivos.length}`,
+                porcentaje: (killersSalidos / killersActivos.length) * 100
+            })
+        ]));
+    }
+
+    document.getElementById('panelStats').classList.add('visible');
+}
+
+function cerrarStats() {
+    const panel = document.getElementById('panelStats');
+    if (panel) panel.classList.remove('visible');
+    const reset = document.getElementById('statsReset');
+    if (reset) {
+        reset.dataset.confirmar = '';
+        reset.textContent = 'REINICIAR ESTADÍSTICAS';
+    }
+}
+
+function crearInterfazStats() {
+    // Botón junto al engranaje
+    const boton = document.createElement('button');
+    boton.id = 'btnStats';
+    boton.title = 'Estadísticas';
+    boton.innerHTML = '<span class="icono-barras"><i></i><i></i><i></i></span>';
+    boton.addEventListener('click', abrirStats);
+    document.body.appendChild(boton);
+
+    const panel = document.createElement('div');
+    panel.id = 'panelStats';
+    panel.innerHTML = `
+        <div class="sel-caja stats-panel">
+            <h2>Estadísticas</h2>
+            <p id="statsDesde"></p>
+            <div id="statsContenido" class="stats-contenido"></div>
+            <div class="sel-botones">
+                <button id="statsReset" class="sel-cancelar">REINICIAR ESTADÍSTICAS</button>
+                <button id="statsCerrar">CERRAR</button>
+            </div>
+        </div>`;
+    document.body.appendChild(panel);
+
+    document.getElementById('statsCerrar').addEventListener('click', cerrarStats);
+
+    // Reiniciar pide confirmación: hay que tocar dos veces seguidas
+    const reset = document.getElementById('statsReset');
+    reset.addEventListener('click', () => {
+        if (reset.dataset.confirmar !== '1') {
+            reset.dataset.confirmar = '1';
+            reset.textContent = '¿SEGURO? TOCA DE NUEVO';
+            setTimeout(() => {
+                reset.dataset.confirmar = '';
+                reset.textContent = 'REINICIAR ESTADÍSTICAS';
+            }, 3500);
+            return;
+        }
+        stats = { giros: { survivor: 0, killer: 0, build: 0 }, perks: {}, killers: {}, desde: Date.now() };
+        guardarStats();
+        reset.dataset.confirmar = '';
+        reset.textContent = 'REINICIAR ESTADÍSTICAS';
+        abrirStats();
+    });
+}
+
 cargarSeleccion();
 crearInterfazSeleccion();
+cargarStats();
+crearInterfazStats();
 
 // 🔹 EJECUCIÓN INICIAL AL CARGAR LA PÁGINA
 window.onload = function() {
