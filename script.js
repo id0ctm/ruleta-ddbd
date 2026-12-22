@@ -50,8 +50,7 @@ const TRADUCCION_PERKS = {
     "tenacidad": "Tenacidad",
     "viarapida": "Vía Rápida",
     "vigilia": "Vigilia",
-    "despierta": "Despierta",
-    "dredge"; "La Draga"
+    "despierta": "Despierta"
 };
 
 const TRADUCCION_KILLERS = {
@@ -99,7 +98,8 @@ const TRADUCCION_KILLERS = {
     "slasher": "El Acuchillador",
     "terrifier": "El Aterrador",
     "vecna": "El Liche",
-    "xenomorph": "El Xenomorfo"
+    "xenomorph": "El Xenomorfo",
+    "dredge": "La Draga"
 };
 
 // 🔹 KILLERS
