@@ -612,7 +612,7 @@ function cambiarModo(modo) {
 function mostrarPestana(modo) {
     const p = pestanas[modo];
     if (p.cartas.length === 0) crearCartas(modo); // primera vez: mezcla y crea
-    document.getElementById('mosaico').replaceChildren(...p.cartas);
+    acomodarMosaico(p.cartas);
 
     // La primera vez que entras sin selección guardada, pregunta qué tienes
     if (seleccion[modo] === null && !yaPreguntado[modo]) {
@@ -639,6 +639,134 @@ function crearCartas(modo) {
         return div;
     });
 }
+
+// --- Mosaico centrado ---
+// Las cartas se reparten en filas centradas que forman un óvalo, como la pantalla
+// de selección del juego. Si agregas perks o killers, se reacomodan solas.
+
+// Cuántas cartas caben en una fila según el ancho disponible
+// (el tamaño de la carta y el hueco se leen del CSS: --carta y --hueco)
+function capacidadMosaico() {
+    const mosaico = document.getElementById('mosaico');
+    const estilo = getComputedStyle(mosaico);
+    const ancho = mosaico.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
+    const carta = parseFloat(estilo.getPropertyValue('--carta')) || 102;
+    const hueco = parseFloat(estilo.getPropertyValue('--hueco')) || 15;
+    if (!(ancho > 0)) return 8; // contenedor oculto: se usa un valor razonable
+    return Math.max(1, Math.floor((ancho + hueco) / (carta + hueco)));
+}
+
+// Reparte n cartas en filas: cada fila tiene como mucho una carta más o menos que la
+// anterior (así quedan a medio paso una de otra) y ninguna pasa del máximo por fila.
+function repartirEnFilas(n, maxPorFila) {
+    if (n <= 0) return [];
+    maxPorFila = Math.max(1, maxPorFila);
+    const filasIdeales = 1.13 * Math.sqrt(n); // forma más o menos cuadrada
+    const minFilas = Math.ceil(n / maxPorFila);
+    let mejor = null;
+
+    for (let filas = minFilas; filas <= Math.min(n, minFilas + 12); filas++) {
+        // Perfil ideal: una elipse, con filas cortas arriba y abajo y largas en el medio
+        const pico = Math.min(maxPorFila, (4 * n) / (Math.PI * filas));
+        const ideal = [];
+        for (let i = 0; i < filas; i++) {
+            const t = (2 * i - (filas - 1)) / filas;
+            ideal.push(Math.max(1, pico * Math.sqrt(1 - t * t)));
+        }
+        const solucion = ajustarFilas(n, filas, maxPorFila, ideal);
+        if (!solucion) continue;
+        const costo = solucion.costo + (filas - filasIdeales) ** 2;
+        if (!mejor || costo < mejor.costo) mejor = { costo, filas: solucion.filas };
+    }
+    return mejor ? mejor.filas : [n];
+}
+
+// Busca los largos de fila (que sumen n) más cercanos al perfil ideal
+function ajustarFilas(n, filas, maxPorFila, ideal) {
+    // costo[i][largo][suma]: mejor costo hasta la fila i
+    const costo = [];
+    const padre = [];
+    for (let i = 0; i < filas; i++) {
+        costo.push(Array.from({ length: maxPorFila + 1 }, () => new Float64Array(n + 1).fill(Infinity)));
+        padre.push(Array.from({ length: maxPorFila + 1 }, () => new Int16Array(n + 1).fill(-1)));
+    }
+    for (let largo = 1; largo <= Math.min(maxPorFila, n); largo++) {
+        costo[0][largo][largo] = (largo - ideal[0]) ** 2;
+    }
+    for (let i = 1; i < filas; i++) {
+        for (let largo = 1; largo <= maxPorFila; largo++) {
+            const desvio = (largo - ideal[i]) ** 2;
+            for (let suma = largo; suma <= n; suma++) {
+                for (let d = -1; d <= 1; d++) {
+                    const anterior = largo + d;
+                    if (anterior < 1 || anterior > maxPorFila) continue;
+                    const total = costo[i - 1][anterior][suma - largo] + desvio;
+                    if (total < costo[i][largo][suma]) {
+                        costo[i][largo][suma] = total;
+                        padre[i][largo][suma] = anterior;
+                    }
+                }
+            }
+        }
+    }
+
+    let largo = -1;
+    let mejor = Infinity;
+    for (let l = 1; l <= maxPorFila; l++) {
+        if (costo[filas - 1][l][n] < mejor) { mejor = costo[filas - 1][l][n]; largo = l; }
+    }
+    if (largo === -1) return null;
+
+    const resultado = new Array(filas);
+    let suma = n;
+    for (let i = filas - 1; i >= 0; i--) {
+        resultado[i] = largo;
+        const anterior = padre[i][largo][suma];
+        suma -= largo;
+        largo = anterior;
+    }
+    return { costo: mejor, filas: resultado };
+}
+
+// Pone las cartas en pantalla, en filas centradas
+let ultimoMosaico = null;
+
+function pintarFilas(cartas, maxPorFila) {
+    let desde = 0;
+    const filas = repartirEnFilas(cartas.length, maxPorFila).map(cantidad => {
+        const fila = document.createElement('div');
+        fila.className = 'fila-mosaico';
+        fila.append(...cartas.slice(desde, desde + cantidad));
+        desde += cantidad;
+        return fila;
+    });
+    document.getElementById('mosaico').replaceChildren(...filas);
+}
+
+function acomodarMosaico(cartas, soloSiCambia = false) {
+    let capacidad = capacidadMosaico();
+    if (soloSiCambia && ultimoMosaico && ultimoMosaico.cartas === cartas && ultimoMosaico.capacidad === capacidad) return;
+
+    pintarFilas(cartas, capacidad);
+
+    // Al crecer la página puede aparecer la barra de scroll y quitar ancho: se vuelve a calcular
+    const despues = capacidadMosaico();
+    if (despues < capacidad) {
+        capacidad = despues;
+        pintarFilas(cartas, capacidad);
+    }
+    ultimoMosaico = { cartas, capacidad };
+}
+
+// Si cambia el tamaño de la ventana, se reacomodan solas
+let temporizadorResize = null;
+window.addEventListener('resize', () => {
+    clearTimeout(temporizadorResize);
+    temporizadorResize = setTimeout(() => {
+        const p = pestanas[modoActual];
+        if (p && p.cartas.length > 0) acomodarMosaico(p.cartas, true);
+    }, 150);
+});
 
 // ============================================================
 // 7 · RULETA
@@ -791,7 +919,7 @@ function mezclarPerks() {
     if (!p) return;
 
     crearCartas(modoActual);
-    document.getElementById('mosaico').replaceChildren(...p.cartas);
+    acomodarMosaico(p.cartas);
 }
 
 // --- Cantidad de perks del killer (aparte del nombre) ---
@@ -1246,7 +1374,7 @@ function guardarPanelSeleccion() {
     // Reconstruye las cartas de esa pestaña con la nueva selección
     crearCartas(modoPanel);
     if (modoActual === modoPanel) {
-        document.getElementById('mosaico').replaceChildren(...pestanas[modoPanel].cartas);
+        acomodarMosaico(pestanas[modoPanel].cartas);
     }
 }
 
