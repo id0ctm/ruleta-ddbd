@@ -641,8 +641,8 @@ function crearCartas(modo) {
 }
 
 // --- Mosaico centrado ---
-// Las cartas se reparten en filas centradas que forman un óvalo, como la pantalla
-// de selección del juego. Si agregas perks o killers, se reacomodan solas.
+// Las cartas se reparten en filas centradas y parejas, a medio paso una de otra.
+// Si agregas perks o killers, se reacomodan solas.
 
 // Cuántas cartas caben en una fila según el ancho disponible
 // (el tamaño de la carta y el hueco se leen del CSS: --carta y --hueco)
@@ -656,76 +656,35 @@ function capacidadMosaico() {
     return Math.max(1, Math.floor((ancho + hueco) / (carta + hueco)));
 }
 
-// Reparte n cartas en filas: cada fila tiene como mucho una carta más o menos que la
-// anterior (así quedan a medio paso una de otra) y ninguna pasa del máximo por fila.
+// Reparte n cartas en filas centradas y parejas: cada fila lleva "base" o "base + 1" cartas,
+// intercaladas para que queden a medio paso una de otra (como un panal) y no se vea un cuadrado.
 function repartirEnFilas(n, maxPorFila) {
     if (n <= 0) return [];
     maxPorFila = Math.max(1, maxPorFila);
-    const filasIdeales = 1.13 * Math.sqrt(n); // forma más o menos cuadrada
+    if (n <= maxPorFila) return [n]; // caben todas en una sola fila
+
     const minFilas = Math.ceil(n / maxPorFila);
     let mejor = null;
 
-    for (let filas = minFilas; filas <= Math.min(n, minFilas + 12); filas++) {
-        // Perfil ideal: una elipse, con filas cortas arriba y abajo y largas en el medio
-        const pico = Math.min(maxPorFila, (4 * n) / (Math.PI * filas));
-        const ideal = [];
-        for (let i = 0; i < filas; i++) {
-            const t = (2 * i - (filas - 1)) / filas;
-            ideal.push(Math.max(1, pico * Math.sqrt(1 - t * t)));
-        }
-        const solucion = ajustarFilas(n, filas, maxPorFila, ideal);
-        if (!solucion) continue;
-        const costo = solucion.costo + (filas - filasIdeales) ** 2;
-        if (!mejor || costo < mejor.costo) mejor = { costo, filas: solucion.filas };
-    }
-    return mejor ? mejor.filas : [n];
-}
+    for (let filas = minFilas; filas <= Math.min(n, minFilas + 4); filas++) {
+        const base = Math.floor(n / filas);
+        const largas = n - base * filas; // cuántas filas llevan una carta de más
+        if (base + (largas > 0 ? 1 : 0) > maxPorFila) continue;
 
-// Busca los largos de fila (que sumen n) más cercanos al perfil ideal
-function ajustarFilas(n, filas, maxPorFila, ideal) {
-    // costo[i][largo][suma]: mejor costo hasta la fila i
-    const costo = [];
-    const padre = [];
-    for (let i = 0; i < filas; i++) {
-        costo.push(Array.from({ length: maxPorFila + 1 }, () => new Float64Array(n + 1).fill(Infinity)));
-        padre.push(Array.from({ length: maxPorFila + 1 }, () => new Int16Array(n + 1).fill(-1)));
-    }
-    for (let largo = 1; largo <= Math.min(maxPorFila, n); largo++) {
-        costo[0][largo][largo] = (largo - ideal[0]) ** 2;
-    }
-    for (let i = 1; i < filas; i++) {
-        for (let largo = 1; largo <= maxPorFila; largo++) {
-            const desvio = (largo - ideal[i]) ** 2;
-            for (let suma = largo; suma <= n; suma++) {
-                for (let d = -1; d <= 1; d++) {
-                    const anterior = largo + d;
-                    if (anterior < 1 || anterior > maxPorFila) continue;
-                    const total = costo[i - 1][anterior][suma - largo] + desvio;
-                    if (total < costo[i][largo][suma]) {
-                        costo[i][largo][suma] = total;
-                        padre[i][largo][suma] = anterior;
-                    }
-                }
-            }
-        }
+        // Lo ideal: mitad de filas largas y mitad cortas (si no, quedan alineadas como un cuadrado).
+        // Además se prefieren pocas filas y que el conjunto sea más ancho que alto.
+        const costo = Math.abs(largas - filas / 2)
+            + 0.25 * (filas - minFilas)
+            + 0.4 * Math.max(0, filas - base);
+        if (!mejor || costo < mejor.costo) mejor = { costo, filas, base, largas };
     }
 
-    let largo = -1;
-    let mejor = Infinity;
-    for (let l = 1; l <= maxPorFila; l++) {
-        if (costo[filas - 1][l][n] < mejor) { mejor = costo[filas - 1][l][n]; largo = l; }
+    // Largas y cortas repartidas parejo, empezando por una larga
+    const resultado = [];
+    for (let i = 0; i < mejor.filas; i++) {
+        resultado.push(mejor.base + ((i * mejor.largas) % mejor.filas < mejor.largas ? 1 : 0));
     }
-    if (largo === -1) return null;
-
-    const resultado = new Array(filas);
-    let suma = n;
-    for (let i = filas - 1; i >= 0; i--) {
-        resultado[i] = largo;
-        const anterior = padre[i][largo][suma];
-        suma -= largo;
-        largo = anterior;
-    }
-    return { costo: mejor, filas: resultado };
+    return resultado;
 }
 
 // Pone las cartas en pantalla, en filas centradas
