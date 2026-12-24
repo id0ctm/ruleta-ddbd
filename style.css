@@ -330,16 +330,25 @@ button:hover {
 
 /* --- MOSAICO DE CARTAS --- */
 .mosaico {
+    --carta: 102px;   /* tamaño de cada carta */
+    --hueco: 15px;    /* espacio entre cartas */
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 15px;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--hueco);
     width: 90%;
     max-width: 1400px;
     background: rgba(0,0,0,0.4);
     padding: 20px;
     border-radius: 20px;
     margin-bottom: 100px;
+}
+
+/* Cada fila de cartas va centrada; el script decide cuántas lleva cada una */
+.fila-mosaico {
+    display: flex;
+    justify-content: center;
+    gap: var(--hueco);
 }
 
 .columna-ruleta .mosaico {
@@ -349,8 +358,8 @@ button:hover {
 
 .perk-card {
     position: relative;
-    width: 102px;
-    height: 102px;
+    width: var(--carta);
+    height: var(--carta);
     aspect-ratio: 1/1;
     background-size: cover;
     filter: brightness(0.3);
