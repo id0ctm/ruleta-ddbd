@@ -642,18 +642,35 @@ function crearCartas(modo) {
 
 // --- Mosaico centrado ---
 // Las cartas se reparten en filas centradas y parejas, a medio paso una de otra.
-// Si agregas perks o killers, se reacomodan solas.
+// El tamaño de la carta se ajusta solo para que todo el mosaico quepa en la pantalla.
+// Si agregas perks o killers, o cambias el tamaño de la ventana, se reacomodan solas.
 
-// Cuántas cartas caben en una fila según el ancho disponible
-// (el tamaño de la carta y el hueco se leen del CSS: --carta y --hueco)
-function capacidadMosaico() {
+const CARTA_MAX = 102;  // tamaño máximo de cada carta (px)
+const CARTA_MIN = 52;   // tamaño mínimo; si ni así cabe, la página baja con scroll
+                        // (pon CARTA_MIN = 102 si prefieres cartas siempre grandes)
+
+// Espacio disponible para las cartas: ancho del mosaico y alto que queda hasta el borde de la pantalla
+function medidasMosaico() {
     const mosaico = document.getElementById('mosaico');
     const estilo = getComputedStyle(mosaico);
-    const ancho = mosaico.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
-    const carta = parseFloat(estilo.getPropertyValue('--carta')) || 102;
-    const hueco = parseFloat(estilo.getPropertyValue('--hueco')) || 15;
-    if (!(ancho > 0)) return 8; // contenedor oculto: se usa un valor razonable
-    return Math.max(1, Math.floor((ancho + hueco) / (carta + hueco)));
+    const ancho = mosaico.clientWidth - (parseFloat(estilo.paddingLeft) || 0) - (parseFloat(estilo.paddingRight) || 0);
+    const arriba = mosaico.getBoundingClientRect().top + window.scrollY;
+    const alto = window.innerHeight - arriba - 90; // deja lugar para el borde y el margen de abajo
+    return { ancho: ancho > 0 ? ancho : 800, alto };
+}
+
+// Elige la carta más grande con la que todo el mosaico cabe en la pantalla
+function elegirTamanio(n) {
+    const { ancho, alto } = medidasMosaico();
+    let elegido = null;
+    for (let carta = CARTA_MAX; carta >= CARTA_MIN; carta -= 2) {
+        const hueco = Math.max(4, Math.round(carta * 0.15));
+        const capacidad = Math.max(1, Math.floor((ancho + hueco) / (carta + hueco)));
+        const filas = repartirEnFilas(n, capacidad).length;
+        elegido = { carta, hueco, capacidad };
+        if (filas * (carta + hueco) - hueco <= alto) break;
+    }
+    return elegido;
 }
 
 // Reparte n cartas en filas centradas y parejas: cada fila lleva "base" o "base + 1" cartas,
@@ -690,31 +707,36 @@ function repartirEnFilas(n, maxPorFila) {
 // Pone las cartas en pantalla, en filas centradas
 let ultimoMosaico = null;
 
-function pintarFilas(cartas, maxPorFila) {
+function pintarFilas(cartas, tamanio) {
+    const mosaico = document.getElementById('mosaico');
+    mosaico.style.setProperty('--carta', tamanio.carta + 'px');
+    mosaico.style.setProperty('--hueco', tamanio.hueco + 'px');
+
     let desde = 0;
-    const filas = repartirEnFilas(cartas.length, maxPorFila).map(cantidad => {
+    const filas = repartirEnFilas(cartas.length, tamanio.capacidad).map(cantidad => {
         const fila = document.createElement('div');
         fila.className = 'fila-mosaico';
         fila.append(...cartas.slice(desde, desde + cantidad));
         desde += cantidad;
         return fila;
     });
-    document.getElementById('mosaico').replaceChildren(...filas);
+    mosaico.replaceChildren(...filas);
 }
 
 function acomodarMosaico(cartas, soloSiCambia = false) {
-    let capacidad = capacidadMosaico();
-    if (soloSiCambia && ultimoMosaico && ultimoMosaico.cartas === cartas && ultimoMosaico.capacidad === capacidad) return;
+    let tamanio = elegirTamanio(cartas.length);
+    const clave = t => `${t.carta}/${t.capacidad}`;
+    if (soloSiCambia && ultimoMosaico && ultimoMosaico.cartas === cartas && ultimoMosaico.clave === clave(tamanio)) return;
 
-    pintarFilas(cartas, capacidad);
+    pintarFilas(cartas, tamanio);
 
-    // Al crecer la página puede aparecer la barra de scroll y quitar ancho: se vuelve a calcular
-    const despues = capacidadMosaico();
-    if (despues < capacidad) {
-        capacidad = despues;
-        pintarFilas(cartas, capacidad);
+    // Si la página crece y aparece la barra de scroll, el ancho baja: se vuelve a calcular
+    const despues = elegirTamanio(cartas.length);
+    if (clave(despues) !== clave(tamanio)) {
+        tamanio = despues;
+        pintarFilas(cartas, tamanio);
     }
-    ultimoMosaico = { cartas, capacidad };
+    ultimoMosaico = { cartas, clave: clave(tamanio) };
 }
 
 // Si cambia el tamaño de la ventana, se reacomodan solas
