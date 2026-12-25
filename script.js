@@ -641,7 +641,7 @@ function crearCartas(modo) {
 }
 
 // --- Mosaico centrado ---
-// Las cartas se reparten en filas centradas y parejas, a medio paso una de otra.
+// Las cartas se reparten en filas centradas que se alternan (a medio paso), usando todo el ancho.
 // El tamaño de la carta se ajusta solo para que todo el mosaico quepa en la pantalla.
 // Si agregas perks o killers, o cambias el tamaño de la ventana, se reacomodan solas.
 
@@ -679,35 +679,31 @@ function elegirTamanio(n) {
     return elegido;
 }
 
-// Reparte n cartas en filas centradas y parejas: cada fila lleva "base" o "base + 1" cartas,
-// intercaladas para que queden a medio paso una de otra (como un panal) y no se vea un cuadrado.
+// Reparte n cartas en filas centradas, como un muro de ladrillos: las filas se alternan
+// entre k y k-1 cartas (así quedan a medio paso una de otra y ocupan casi todo el ancho)
+// y la última, más corta, también va centrada.
 function repartirEnFilas(n, maxPorFila) {
     if (n <= 0) return [];
     maxPorFila = Math.max(1, maxPorFila);
-    if (n <= maxPorFila) return [n]; // caben todas en una sola fila
+    if (n <= maxPorFila) return [n];                       // caben todas en una sola fila
+    if (maxPorFila === 1) return new Array(n).fill(1);
 
-    const minFilas = Math.ceil(n / maxPorFila);
     let mejor = null;
-
-    for (let filas = minFilas; filas <= Math.min(n, minFilas + 4); filas++) {
-        const base = Math.floor(n / filas);
-        const largas = n - base * filas; // cuántas filas llevan una carta de más
-        if (base + (largas > 0 ? 1 : 0) > maxPorFila) continue;
-
-        // Lo ideal: mitad de filas largas y mitad cortas (si no, quedan alineadas como un cuadrado).
-        // Además se prefieren pocas filas y que el conjunto sea más ancho que alto.
-        const costo = Math.abs(largas - filas / 2)
-            + 0.25 * (filas - minFilas)
-            + 0.4 * Math.max(0, filas - base);
-        if (!mejor || costo < mejor.costo) mejor = { costo, filas, base, largas };
+    for (let k = maxPorFila; k >= Math.max(2, maxPorFila - 4); k--) {
+        const filas = [];
+        let resto = n;
+        for (let i = 0; resto > 0; i++) {
+            const largo = Math.min(resto, i % 2 === 0 ? k : k - 1);
+            filas.push(largo);
+            resto -= largo;
+        }
+        // Se prefiere que la última fila quede casi llena (no una o dos cartas sueltas)
+        // y, entre varias buenas opciones, la que use más ancho
+        const ultimaPosible = (filas.length - 1) % 2 === 0 ? k : k - 1;
+        const puntaje = filas[filas.length - 1] / ultimaPosible - 0.04 * (maxPorFila - k);
+        if (!mejor || puntaje > mejor.puntaje) mejor = { puntaje, filas };
     }
-
-    // Largas y cortas repartidas parejo, empezando por una larga
-    const resultado = [];
-    for (let i = 0; i < mejor.filas; i++) {
-        resultado.push(mejor.base + ((i * mejor.largas) % mejor.filas < mejor.largas ? 1 : 0));
-    }
-    return resultado;
+    return mejor.filas;
 }
 
 // Pone las cartas en pantalla, en filas centradas
