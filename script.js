@@ -646,8 +646,12 @@ function crearCartas(modo) {
 // Si agregas perks o killers, o cambias el tamaño de la ventana, se reacomodan solas.
 
 const CARTA_MAX = 102;  // tamaño máximo de cada carta (px)
-const CARTA_MIN = 52;   // tamaño mínimo; si ni así cabe, la página baja con scroll
-                        // (pon CARTA_MIN = 102 si prefieres cartas siempre grandes)
+const CARTA_MIN = 52;   // tamaño mínimo absoluto (pantallas muy chicas)
+
+// La carta nunca baja de este porcentaje del ancho de la ventana: en 1920 px son unos 80 px.
+// Si todo cabe a la vista, usa cartas más grandes; si no, mantiene este tamaño y la página baja con scroll.
+// Súbelo (0.05) para cartas más grandes con más scroll, o bájalo (0.035) para cartas más chicas y menos scroll.
+const PROPORCION_PISO = 0.042;
 
 // Espacio disponible para las cartas: ancho del mosaico y alto que queda hasta el borde de la pantalla
 function medidasMosaico() {
@@ -659,11 +663,13 @@ function medidasMosaico() {
     return { ancho: ancho > 0 ? ancho : 800, alto };
 }
 
-// Elige la carta más grande con la que todo el mosaico cabe en la pantalla
+// Elige la carta más grande con la que todo el mosaico cabe en la pantalla,
+// sin bajar del tamaño mínimo que corresponde al ancho de la ventana
 function elegirTamanio(n) {
     const { ancho, alto } = medidasMosaico();
+    const piso = Math.min(CARTA_MAX, Math.max(CARTA_MIN, Math.round(window.innerWidth * PROPORCION_PISO)));
     let elegido = null;
-    for (let carta = CARTA_MAX; carta >= CARTA_MIN; carta -= 2) {
+    for (let carta = CARTA_MAX; carta >= piso; carta -= 2) {
         const hueco = Math.max(4, Math.round(carta * 0.15));
         const capacidad = Math.max(1, Math.floor((ancho + hueco) / (carta + hueco)));
         const filas = repartirEnFilas(n, capacidad).length;
